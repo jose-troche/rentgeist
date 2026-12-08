@@ -36,6 +36,18 @@ class HttpError extends Error {
   constructor(public status: number, public body: Record<string, unknown>) { super(String(body.error ?? status)); }
 }
 
+/** Test hook: ?model=<workers-ai model> (kept for the tab) is passed to the Worker, which only honors an allowlist. */
+function modelOverride(): Record<string, string> {
+  try {
+    const q = new URLSearchParams(location.search).get('model');
+    if (q) sessionStorage.setItem('rg-model', q);
+    const m = sessionStorage.getItem('rg-model');
+    return m ? { 'x-rg-model': m } : {};
+  } catch {
+    return {};
+  }
+}
+
 const truncate = (s: string, n = 6000) => (s.length > n ? `${s.slice(0, n)}… (truncated)` : s);
 
 export const useChat = create<ChatState>((set, get) => ({
@@ -74,7 +86,7 @@ export const useChat = create<ChatState>((set, get) => ({
       try {
         const r = await fetch('/api/chat', {
           method: 'POST',
-          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}`, ...modelOverride() },
           body: JSON.stringify({ messages: msgs, context }),
           signal: ctrl.signal,
         });

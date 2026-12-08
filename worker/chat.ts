@@ -62,7 +62,12 @@ export async function handleChat(req: Request, env: Env): Promise<Response> {
   if (provider === 'mock') return mockReply(parsed.messages, req.headers.get('x-mock-script'));
 
   const system = await buildSystemPrompt(env, parsed.context);
-  if (provider === 'workers-ai') return workersAi(env, system, parsed.messages);
+  if (provider === 'workers-ai') {
+    // Test hook: choose among an allowlist of Workers AI models per request (used by the live probe).
+    const requested = req.headers.get('x-rg-model');
+    const model = requested && WORKERS_AI_ALLOWLIST.includes(requested) ? requested : env.WORKERS_AI_MODEL;
+    return workersAi(env, system, parsed.messages, model);
+  }
 
   const upstream = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -90,7 +95,15 @@ export async function handleChat(req: Request, env: Env): Promise<Response> {
 }
 
 /** Workers AI fallback (free tier). Translates Anthropic-shaped history to OpenAI-style messages and back to SSE. */
-async function workersAi(env: Env, system: string, messages: Msg[]): Promise<Response> {
+export const WORKERS_AI_ALLOWLIST = [
+  '@cf/zai-org/glm-4.7-flash',
+  '@cf/openai/gpt-oss-120b',
+  '@cf/zai-org/glm-5.2',
+  '@cf/moonshotai/kimi-k2.6',
+  '@cf/nvidia/nemotron-3-120b-a12b',
+];
+
+async function workersAi(env: Env, system: string, messages: Msg[], model: string): Promise<Response> {
   const oa: Array<Record<string, unknown>> = [{ role: 'system', content: system }];
   for (const m of messages) {
     if (typeof m.content === 'string') {
@@ -113,7 +126,7 @@ async function workersAi(env: Env, system: string, messages: Msg[]): Promise<Res
   }
   const tools = TOOLS.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
   try {
-    const out = (await env.AI.run(env.WORKERS_AI_MODEL as Parameters<Ai['run']>[0], { messages: oa, tools, max_tokens: 8192 } as never)) as WorkersAiOutput;
+    const out = (await env.AI.run(model as Parameters<Ai['run']>[0], { messages: oa, tools, max_tokens: 8192 } as never)) as WorkersAiOutput;
     const blocks = toBlocks(out);
     // Diagnostics as an SSE comment (ignored by clients) when the output could not be understood.
     const unparsed = blocks.length === 1 && blocks[0].type === 'text' && blocks[0].text === NO_ANSWER;

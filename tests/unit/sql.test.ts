@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { DuckDBInstance, type DuckDBConnection } from '@duckdb/node-api';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runPipeline } from '../../pipeline/cli';
@@ -80,3 +80,16 @@ for (const zillow of [true, false]) {
     }
   });
 }
+
+describe('semantic-layer recipes run as written', () => {
+  let con: DuckDBConnection;
+  beforeAll(async () => { con = await setup(true); });
+  const md = readFileSync(new URL('../../shared/semantic.md', import.meta.url), 'utf8');
+  const recipes = [...md.matchAll(/```sql\n([\s\S]*?)```/g)].map(m => m[1]);
+  it('has recipes', () => expect(recipes.length).toBeGreaterThanOrEqual(4));
+  recipes.forEach((sql, i) => {
+    it(`recipe ${i + 1}`, async () => {
+      await con.runAndReadAll(sql);
+    });
+  });
+});
