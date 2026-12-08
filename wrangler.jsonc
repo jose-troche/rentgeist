@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rentgeist",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/data/*", "/engine/*"]
+  },
+  "r2_buckets": [
+    { "binding": "DATA", "bucket_name": "rentgeist-data" }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "QUOTA", "class_name": "QuotaCounter" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["QuotaCounter"] }],
+  "ai": { "binding": "AI" },
+  "vars": {
+    "CHAT_PROVIDER": "auto",
+    "CHAT_MODEL": "claude-sonnet-5-5",
+    "WORKERS_AI_MODEL": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "DAILY_LLM_CALL_BUDGET": "300",
+    "SESSION_CALLS_PER_HOUR": "30",
+    "ZILLOW_ENABLED": "true",
+    "TURNSTILE_SITE_KEY": ""
+  },
+  "observability": { "enabled": true }
+}

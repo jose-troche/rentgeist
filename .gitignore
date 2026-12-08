@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.wrangler/
+.fixture-data/
+out/
+vendor/
+pipeline/.cache/
+downloads/
+playwright-report/
+test-results/
+*.parquet
+!tests/**/synthetic/*.parquet
+.dev.vars
+.env
