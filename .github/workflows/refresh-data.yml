@@ -1,4 +1,4 @@
-# Monthly real-data refresh (Zillow updates around the 16th). Publishes a new snapshot; manifest is written last.
+# Monthly real-data refresh (Zillow updates around the 16th). Publishes a new snapshot to Workers KV; the manifest is written last.
 name: refresh-data
 on:
   schedule: [{ cron: '23 14 18 * *' }]
@@ -26,5 +26,7 @@ jobs:
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
           HUD_API_TOKEN: ${{ secrets.HUD_API_TOKEN }}
           PREVIOUS_MANIFEST_URL: ${{ vars.APP_URL && format('{0}/data/manifest.json', vars.APP_URL) || '' }}
-      - name: Publish to R2 (manifest last)
-        run: npx tsx scripts/seed-r2.ts --remote --no-engine out
+      - name: Find KV namespace
+        run: npx tsx scripts/ensure-kv.ts
+      - name: Publish to KV (manifest last)
+        run: npx tsx scripts/seed-data.ts --remote --no-engine out

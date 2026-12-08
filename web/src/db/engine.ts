@@ -10,7 +10,7 @@ export interface Engine {
 
 let enginePromise: Promise<Engine> | null = null;
 
-/** Boots DuckDB-WASM in a Web Worker. Engine + extensions are self-hosted (R2 via /engine/). */
+/** Boots DuckDB-WASM in a Web Worker. Engine + extensions are self-hosted (Workers KV via /engine/). */
 export function getEngine(): Promise<Engine> {
   if (!enginePromise) enginePromise = boot().catch(e => { enginePromise = null; throw e; });
   return enginePromise;

@@ -1,6 +1,7 @@
 export interface Env {
   ASSETS: Fetcher;
-  DATA: R2Bucket;
+  /** Workers KV, chunked object layout (shared/blobs.ts). Free plan: no R2 needed. */
+  DATA: KVNamespace;
   QUOTA: DurableObjectNamespace<import('./quota').QuotaCounter>;
   AI: Ai;
   CHAT_PROVIDER: string; // auto | anthropic | workers-ai | mock

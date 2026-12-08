@@ -2,16 +2,21 @@ import { env as rawEnv, SELF } from 'cloudflare:test';
 import type { Env } from '../../worker/env';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { parseRange } from '../../worker/data';
+import { putObject } from '../../worker/store';
+import { CHUNK_SIZE } from '../../shared/blobs';
 
 const env = rawEnv as unknown as Env;
 
 const BODY = new Uint8Array(1000).map((_, i) => i % 256);
+// 2.5 chunks, so ranges can span chunk boundaries.
+const BIG = new Uint8Array(Math.floor(CHUNK_SIZE * 2.5)).map((_, i) => (i * 7) % 251);
 
 beforeAll(async () => {
-  await env.DATA.put('snapshots/t/dim_county.parquet', BODY);
-  await env.DATA.put('snapshots/t/zillow/rent_county_monthly.parquet', BODY);
-  await env.DATA.put('manifest.json', JSON.stringify({ snapshot: 't' }));
-  await env.DATA.put('engine/1.0/duckdb-eh.wasm', BODY);
+  await putObject(env.DATA, 'snapshots/t/dim_county.parquet', BODY);
+  await putObject(env.DATA, 'snapshots/t/zillow/rent_county_monthly.parquet', BODY);
+  await putObject(env.DATA, 'manifest.json', JSON.stringify({ snapshot: 't' }));
+  await putObject(env.DATA, 'engine/1.0/duckdb-eh.wasm', BODY);
+  await putObject(env.DATA, 'snapshots/t/big.parquet', BIG);
 });
 
 describe('parseRange', () => {
@@ -78,6 +83,29 @@ describe('/data/* range proxy @FR-A3', () => {
     expect(r.status).toBe(200);
     expect(r.headers.get('content-type')).toBe('application/wasm');
     await r.arrayBuffer();
+  });
+});
+
+describe('chunked KV storage', () => {
+  it('serves a range that spans two chunks byte-for-byte', async () => {
+    const start = CHUNK_SIZE - 10;
+    const end = CHUNK_SIZE + 9;
+    const r = await SELF.fetch('https://x/data/snapshots/t/big.parquet', { headers: { range: `bytes=${start}-${end}` } });
+    expect(r.status).toBe(206);
+    expect(r.headers.get('content-range')).toBe(`bytes ${start}-${end}/${BIG.length}`);
+    expect([...new Uint8Array(await r.arrayBuffer())]).toEqual([...BIG.slice(start, end + 1)]);
+  });
+  it('streams a full multi-chunk object', async () => {
+    const r = await SELF.fetch('https://x/data/snapshots/t/big.parquet');
+    expect(r.status).toBe(200);
+    const b = new Uint8Array(await r.arrayBuffer());
+    expect(b.length).toBe(BIG.length);
+    expect(b[CHUNK_SIZE * 2 + 5]).toBe(BIG[CHUNK_SIZE * 2 + 5]);
+  });
+  it('serves a suffix range from the last chunk', async () => {
+    const r = await SELF.fetch('https://x/data/snapshots/t/big.parquet', { headers: { range: 'bytes=-8' } });
+    expect(r.status).toBe(206);
+    expect([...new Uint8Array(await r.arrayBuffer())]).toEqual([...BIG.slice(-8)]);
   });
 });
 

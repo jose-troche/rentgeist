@@ -16,7 +16,7 @@
     "deploy": "pnpm build && wrangler deploy",
     "pipeline": "tsx pipeline/cli.ts",
     "pipeline:fixture": "tsx pipeline/cli.ts --fixture --out .fixture-data",
-    "seed:local": "tsx scripts/seed-r2.ts --local .fixture-data",
+    "seed:local": "tsx scripts/seed-data.ts --local .fixture-data",
     "test": "vitest run",
     "test:worker": "vitest run -c vitest.workers.config.ts",
     "test:e2e": "playwright test",

@@ -15,7 +15,7 @@ export function About() {
       <section className="card p-5 flex flex-col gap-2">
         <h2 className="text-lg font-semibold m-0">How it works</h2>
         <ol className="m-0 pl-5 flex flex-col gap-1 text-sm">
-          <li>A monthly pipeline builds Parquet files with native DuckDB and publishes them to Cloudflare R2 as an immutable snapshot.</li>
+          <li>A monthly pipeline builds Parquet files with native DuckDB and publishes them to Cloudflare Workers KV as an immutable snapshot.</li>
           <li>Your browser runs DuckDB compiled to WebAssembly. Each table is a view over Parquet URLs, and nothing is downloaded up front.</li>
           <li>Every query fetches only the byte ranges it needs. Open <em>Show SQL</em> on any chart to see bytes fetched vs file size.</li>
           <li>Ask Rentgeist sends your question to an LLM, which writes SQL. Your browser runs it, and the model reads the results and fixes its own errors.</li>

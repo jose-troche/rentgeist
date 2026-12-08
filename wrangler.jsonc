@@ -8,9 +8,9 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api/*", "/data/*", "/engine/*"]
   },
-  "r2_buckets": [
-    { "binding": "DATA", "bucket_name": "rentgeist-data" }
-  ],
+  // Workers KV holds the data snapshots and the DuckDB engine in 1 MiB chunks (free plan; no R2 or card needed).
+  // The deploy workflow replaces the placeholder id with the real namespace id.
+  "kv_namespaces": [{ "binding": "DATA", "id": "__KV_NAMESPACE_ID__" }],
   "durable_objects": {
     "bindings": [{ "name": "QUOTA", "class_name": "QuotaCounter" }]
   },
@@ -29,7 +29,7 @@
   // Local end-to-end tests: build with CLOUDFLARE_ENV=e2e (scripted mock LLM, no remote AI binding).
   "env": {
     "e2e": {
-      "r2_buckets": [{ "binding": "DATA", "bucket_name": "rentgeist-data" }],
+      "kv_namespaces": [{ "binding": "DATA", "id": "__KV_NAMESPACE_ID__" }],
       "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "QuotaCounter" }] },
       "vars": {
         "CHAT_PROVIDER": "mock",

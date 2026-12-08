@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import type { Catalog, Manifest } from '../shared/catalog';
 import semantic from '../shared/semantic.md?raw';
+import { readText } from './store';
 
 let cached: { at: number; text: string } | null = null;
 
@@ -8,12 +9,12 @@ async function catalogText(env: Env): Promise<string> {
   if (cached && Date.now() - cached.at < 10 * 60_000) return cached.text;
   let text = '(catalog unavailable)';
   try {
-    const m = await env.DATA.get('manifest.json');
+    const m = await readText(env.DATA, 'manifest.json');
     if (m) {
-      const manifest = (await m.json()) as Manifest;
-      const c = await env.DATA.get(manifest.files.catalog);
+      const manifest = JSON.parse(m) as Manifest;
+      const c = await readText(env.DATA, manifest.files.catalog);
       if (c) {
-        const catalog = (await c.json()) as Catalog;
+        const catalog = JSON.parse(c) as Catalog;
         text = catalog.tables
           .map(t => `### ${t.name} (${t.rowCount.toLocaleString('en-US')} rows; source: ${t.source})\n${t.description}\n` +
             t.columns.map(col => `- ${col.name} ${col.type}: ${col.description}`).join('\n'))

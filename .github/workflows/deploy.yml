@@ -1,5 +1,5 @@
 # Deploys to the Cloudflare free tier after CI passes on main (or on demand).
-# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Optional: ANTHROPIC_API_KEY, TURNSTILE_SECRET,
+# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (Workers + Workers KV edit; no R2 or card needed). Optional: ANTHROPIC_API_KEY, TURNSTILE_SECRET,
 # HUD_API_TOKEN, CENSUS_API_KEY, BLS_API_KEY; optional repo variable TURNSTILE_SITE_KEY.
 name: deploy
 on:
@@ -35,23 +35,9 @@ jobs:
       - if: steps.gate.outputs.ok == 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Ensure R2 bucket
+      - name: Ensure KV namespace (free plan storage)
         if: steps.gate.outputs.ok == 'true'
-        run: |
-          set +e
-          out=$(npx wrangler r2 bucket create rentgeist-data 2>&1)
-          code=$?
-          set -e
-          echo "$out" | tail -5
-          if [ $code -eq 0 ] || echo "$out" | grep -qiE "already exists|already own"; then
-            echo "R2 bucket rentgeist-data is ready."
-          elif echo "$out" | grep -q "10042"; then
-            echo "::error title=R2 not enabled::Enable R2 once in the Cloudflare dashboard (R2 Object Storage > Get started; the free tier may ask for a payment method), then re-run this workflow."
-            exit 1
-          else
-            echo "::error title=R2 bucket::Could not create or find bucket rentgeist-data. Check that CLOUDFLARE_API_TOKEN has Account > Workers R2 Storage > Edit."
-            exit 1
-          fi
+        run: npx tsx scripts/ensure-kv.ts
 
       - name: Build and deploy Worker
         id: deploy
@@ -75,11 +61,11 @@ jobs:
           if [ -n "$ANTHROPIC_API_KEY" ]; then printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY; fi
           if [ -n "$TURNSTILE_SECRET" ]; then printf '%s' "$TURNSTILE_SECRET" | npx wrangler secret put TURNSTILE_SECRET; fi
 
-      - name: Upload DuckDB engine and extensions to R2
+      - name: Upload DuckDB engine and extensions to KV (once per engine version)
         if: steps.gate.outputs.ok == 'true'
         run: |
           npx tsx scripts/fetch-extensions.ts
-          npx tsx scripts/seed-r2.ts --remote --engine-only
+          npx tsx scripts/seed-data.ts --remote --engine-only --if-missing
 
       - name: Publish real data if none exists yet
         if: steps.gate.outputs.ok == 'true'
@@ -88,11 +74,11 @@ jobs:
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
           HUD_API_TOKEN: ${{ secrets.HUD_API_TOKEN }}
         run: |
-          if npx wrangler r2 object get rentgeist-data/manifest.json --remote --pipe > /dev/null 2>&1; then
+          if npx wrangler kv key get "m:manifest.json" --namespace-id "$KV_NAMESPACE_ID" --remote --text 2>/dev/null | grep -q '"size"'; then
             echo "Data already published."
           else
             pnpm pipeline --out out
-            npx tsx scripts/seed-r2.ts --remote --no-engine out
+            npx tsx scripts/seed-data.ts --remote --no-engine out
           fi
 
       - name: Smoke test

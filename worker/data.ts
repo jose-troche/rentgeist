@@ -1,13 +1,8 @@
 import type { Env } from './env';
+import { getMeta, rangeStream } from './store';
+import type { BlobMeta } from '../shared/blobs';
 
 const KEY_RE = /^[\w\-./=]+\.(parquet|json|topojson|wasm|js)$/;
-const CONTENT_TYPES: Record<string, string> = {
-  parquet: 'application/vnd.apache.parquet',
-  json: 'application/json',
-  topojson: 'application/json',
-  wasm: 'application/wasm',
-  js: 'text/javascript',
-};
 
 export type ParsedRange = { offset: number; length?: number } | { suffix: number };
 
@@ -45,57 +40,42 @@ export async function serveObject(req: Request, env: Env, key: string): Promise<
   const guard = zillowGuard(key, req, env);
   if (guard) return guard;
 
-  const ext = key.slice(key.lastIndexOf('.') + 1);
   const cache = key.endsWith('manifest.json') ? 'public, max-age=60' : 'public, max-age=31536000, immutable';
+  const meta = await getMeta(env.DATA, key);
+  if (!meta) return new Response(req.method === 'HEAD' ? null : 'Not found', { status: 404 });
 
-  if (req.method === 'HEAD') {
-    const head = await env.DATA.head(key);
-    if (!head) return new Response(null, { status: 404 });
-    return new Response(null, { headers: headersFor(head, ext, cache, head.size) });
-  }
+  if (req.method === 'HEAD') return new Response(null, { headers: headersFor(meta, cache, meta.size) });
 
   const range = parseRange(req.headers.get('range'));
   if (range === 'invalid') return new Response('Invalid range', { status: 416 });
-
-  let obj: R2ObjectBody | null;
-  try {
-    obj = await env.DATA.get(key, range ? { range } : undefined);
-  } catch {
-    // R2 throws for unsatisfiable ranges (e.g. offset past the end).
-    const head = await env.DATA.head(key);
-    if (!head) return new Response('Not found', { status: 404 });
-    return new Response('Range not satisfiable', { status: 416, headers: { 'content-range': `bytes */${head.size}` } });
-  }
-  if (!obj) return new Response('Not found', { status: 404 });
 
   if (range) {
     let start: number;
     let len: number;
     if ('suffix' in range) {
-      start = Math.max(0, obj.size - range.suffix);
-      len = obj.size - start;
+      start = Math.max(0, meta.size - range.suffix);
+      len = meta.size - start;
     } else {
-      if (range.offset >= obj.size) {
-        return new Response('Range not satisfiable', { status: 416, headers: { 'content-range': `bytes */${obj.size}` } });
+      if (range.offset >= meta.size) {
+        return new Response('Range not satisfiable', { status: 416, headers: { 'content-range': `bytes */${meta.size}` } });
       }
       start = range.offset;
-      len = Math.min(range.length ?? obj.size - start, obj.size - start);
+      len = Math.min(range.length ?? meta.size - start, meta.size - start);
     }
-    const h = headersFor(obj, ext, cache, len);
-    h.set('content-range', `bytes ${start}-${start + len - 1}/${obj.size}`);
-    return new Response(obj.body, { status: 206, headers: h });
+    const h = headersFor(meta, cache, len);
+    h.set('content-range', `bytes ${start}-${start + len - 1}/${meta.size}`);
+    return new Response(rangeStream(env.DATA, key, meta, start, start + len - 1), { status: 206, headers: h });
   }
-  return new Response(obj.body, { headers: headersFor(obj, ext, cache, obj.size) });
+  return new Response(rangeStream(env.DATA, key, meta, 0, meta.size - 1), { headers: headersFor(meta, cache, meta.size) });
 }
 
-function headersFor(o: R2Object, ext: string, cache: string, length: number): Headers {
-  const h = new Headers();
-  o.writeHttpMetadata(h);
-  if (!h.get('content-type')) h.set('content-type', CONTENT_TYPES[ext] ?? 'application/octet-stream');
-  h.set('etag', o.httpEtag);
-  h.set('accept-ranges', 'bytes');
-  h.set('cache-control', cache);
-  h.set('content-length', String(length));
-  h.set('x-robots-tag', 'noindex');
-  return h;
+function headersFor(meta: BlobMeta, cache: string, length: number): Headers {
+  return new Headers({
+    'content-type': meta.type,
+    etag: meta.etag,
+    'accept-ranges': 'bytes',
+    'cache-control': cache,
+    'content-length': String(length),
+    'x-robots-tag': 'noindex',
+  });
 }
