@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useApp } from '../state/app';
 import { SqlEditor } from '../lab/SqlEditor';
@@ -25,6 +25,30 @@ export function Lab() {
   const [summary, setSummary] = useState<QueryResult | null>(null);
   const [spec, setSpec] = useState<ChartSpec | null>(null);
   const [mapReady, setMapReady] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const revealPending = useRef(false);
+  const chartRef = useRef<HTMLDivElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // After a gallery card runs, bring its chart (or table, or error) into view and move focus there.
+  // On phones the gallery sits below the results, so without this nothing visible changes.
+  useEffect(() => {
+    if (!revealPending.current || running) return;
+    const id = requestAnimationFrame(() => {
+      const target = chartRef.current ?? resultsRef.current ?? errorRef.current;
+      if (!target) return;
+      revealPending.current = false;
+      const r = target.getBoundingClientRect();
+      const visible = r.top >= 64 && r.top < window.innerHeight * 0.6;
+      if (!visible) {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      }
+      target.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(id);
+  }, [result, spec, error, running, mapReady]);
 
   const run = async (text = sql) => {
     const g = guardLab(text);
@@ -107,9 +131,9 @@ export function Lab() {
             </span>
           )}
         </div>
-        {error && <div className="card p-3 text-sm" role="alert" data-testid="lab-error">{error}</div>}
+        {error && <div ref={errorRef} tabIndex={-1} className="card p-3 text-sm scroll-mt-20 outline-none" role="alert" data-testid="lab-error">{error}</div>}
         {result && (
-          <div className="card p-2" data-testid="lab-results">
+          <div ref={resultsRef} tabIndex={-1} className="card p-2 scroll-mt-20 outline-none" data-testid="lab-results" aria-label="Query results">
             <DataTable columns={result.columns} rows={result.rows} height={Math.min(420, 40 + result.rows.length * 28)} />
             <p className="text-xs ink-2 m-0 px-2 pt-1" data-testid="source-line">Source: {src.text}</p>
           </div>
@@ -121,6 +145,7 @@ export function Lab() {
           </div>
         )}
         {result && spec && spec.type !== 'table' && (
+          <div ref={chartRef} tabIndex={-1} className="scroll-mt-20 outline-none" aria-label="Suggested chart for the query">
           <ChartCard testId="lab-chart" title="Suggested chart" subtitle={`${spec.type} chart picked from the column types`} sql={sql} result={result} option={option}
             controls={
               <select className="input" value={spec.type} aria-label="Chart type" onChange={e => {
@@ -132,6 +157,7 @@ export function Lab() {
                 {['line', 'bar', 'scatter', 'heatmap', 'choropleth'].map(t => <option key={t} value={t}>{t}</option>)}
               </select>
             } />
+          </div>
         )}
       </div>
 
@@ -140,8 +166,13 @@ export function Lab() {
         <p className="text-sm ink-2 m-0">One DuckDB superpower per query.</p>
         {GALLERY.map(g => (
           <button key={g.id} className="card p-3 text-left cursor-pointer hover:shadow-md transition-shadow" data-testid={`gallery-${g.id}`}
-            onClick={() => { setSql(g.sql); void run(g.sql); }}>
-            <span className="text-xs uppercase tracking-wide" style={{ color: 'var(--accent)' }}>{g.feature}</span>
+            aria-pressed={activeId === g.id}
+            style={activeId === g.id ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 1px var(--accent)' } : undefined}
+            onClick={() => { setActiveId(g.id); revealPending.current = true; setSql(g.sql); void run(g.sql); }}>
+            <span className="flex items-center justify-between gap-2">
+              <span className="text-xs uppercase tracking-wide" style={{ color: 'var(--accent)' }}>{g.feature}</span>
+              {activeId === g.id && <span className="text-xs ink-2">{running ? 'Running…' : 'Shown above ↑'}</span>}
+            </span>
             <span className="block font-medium text-sm mt-0.5">{g.title}</span>
             <span className="block text-xs ink-2 mt-1">{g.why}</span>
           </button>

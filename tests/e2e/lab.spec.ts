@@ -33,3 +33,15 @@ test('@FR-S3 a one-click chart is suggested from the result', async ({ page }) =
   await gotoReady(page, '/lab?q=' + encodeURIComponent("SELECT month, zori FROM rent_county_monthly WHERE county_fips = '24031' ORDER BY month"));
   await expect(page.getByTestId('lab-chart').locator('canvas').first()).toBeVisible();
 });
+
+test('@mobile @core tapping a gallery card brings its chart into view', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await gotoReady(page, '/lab');
+  const card = page.getByTestId('gallery-argmax');
+  await card.scrollIntoViewIfNeeded();
+  await card.click();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  const target = page.getByTestId('lab-chart').or(page.getByTestId('lab-results')).first();
+  await expect(target).toBeInViewport({ ratio: 0.2 });
+  await expect(card).not.toBeInViewport();
+});
