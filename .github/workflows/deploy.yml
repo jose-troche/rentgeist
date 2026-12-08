@@ -37,12 +37,27 @@ jobs:
 
       - name: Ensure R2 bucket
         if: steps.gate.outputs.ok == 'true'
-        run: npx wrangler r2 bucket create rentgeist-data 2>&1 | tail -2 || true
+        run: |
+          set +e
+          out=$(npx wrangler r2 bucket create rentgeist-data 2>&1)
+          code=$?
+          set -e
+          echo "$out" | tail -5
+          if [ $code -eq 0 ] || echo "$out" | grep -qiE "already exists|already own"; then
+            echo "R2 bucket rentgeist-data is ready."
+          elif echo "$out" | grep -q "10042"; then
+            echo "::error title=R2 not enabled::Enable R2 once in the Cloudflare dashboard (R2 Object Storage > Get started; the free tier may ask for a payment method), then re-run this workflow."
+            exit 1
+          else
+            echo "::error title=R2 bucket::Could not create or find bucket rentgeist-data. Check that CLOUDFLARE_API_TOKEN has Account > Workers R2 Storage > Edit."
+            exit 1
+          fi
 
       - name: Build and deploy Worker
         id: deploy
         if: steps.gate.outputs.ok == 'true'
         run: |
+          set -o pipefail
           pnpm build
           npx wrangler deploy --var "TURNSTILE_SITE_KEY:${{ vars.TURNSTILE_SITE_KEY }}" 2>&1 | tee deploy.log
           url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
