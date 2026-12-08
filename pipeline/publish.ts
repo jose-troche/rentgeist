@@ -57,9 +57,12 @@ export async function writeSnapshot(con: DuckDBConnection, tables: string[], out
     pulseKey = keyOf(pulsePath);
   }
   const version = String((await con.runAndReadAll('SELECT version() AS v')).getRowObjectsJson()[0].v);
-  const manifest: Manifest & { fixture: boolean } = {
+  const sizes: Record<string, number> = {};
+  for (const f of walk(outDir)) if (!f.endsWith('manifest.json')) sizes[keyOf(f)] = statSync(f).size;
+  const manifest: Manifest = {
     snapshot, createdAt: new Date().toISOString(), fixture: opts.fixture, zillowEnabled: zillow,
-    engine: { duckdb: DUCKDB_WASM_ENGINE, pipeline: version } as Manifest['engine'],
+    engine: { duckdb: DUCKDB_WASM_ENGINE, pipeline: version },
+    sizes,
     tables: manifestTables, files: { catalog: keyOf(catalogPath), pulse: pulseKey },
     history: [snapshot, ...opts.history.filter(h => h !== snapshot)].slice(0, 6),
   };

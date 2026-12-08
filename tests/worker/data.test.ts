@@ -100,3 +100,15 @@ describe('Zillow guard @ZC6 @ZC11', () => {
     await r.arrayBuffer();
   });
 });
+
+describe('Zillow kill switch @ZC11', () => {
+  it('returns 410 for Zillow-derived objects when disabled', async () => {
+    const { serveObject } = await import('../../worker/data');
+    const r = await serveObject(
+      new Request('https://x/data/snapshots/t/zillow/rent_county_monthly.parquet', { headers: { 'sec-fetch-site': 'same-origin' } }),
+      { ...env, ZILLOW_ENABLED: 'false' },
+      'snapshots/t/zillow/rent_county_monthly.parquet',
+    );
+    expect(r.status).toBe(410);
+  });
+});

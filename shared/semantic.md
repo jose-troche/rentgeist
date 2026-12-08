@@ -17,3 +17,4 @@
 - "Large metros" = `size_rank <= 50`.
 - Use the latest month with data: `(SELECT max(month) FROM rent_county_monthly)`.
 - Never invent numbers. Every number in the answer must come from a query result.
+- `county_features.features` is stored as a list; cast it for vector math: `array_distance(a.features::FLOAT[6], b.features::FLOAT[6])`.

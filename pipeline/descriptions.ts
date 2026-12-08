@@ -21,7 +21,7 @@ export const TABLES: Record<string, { source: Source; description: string; colum
   county_metro: { source: 'zillow', description: 'County to metro membership.', columns: { county_fips: 'County FIPS', metro_id: 'Metro id' } },
   rent_zip_monthly: { source: 'zillow', description: 'ZORI by ZIP code and month. Hive-partitioned by state_abbr: filter on state_abbr to prune files.', columns: {
     zip: 'ZIP code', county_fips: 'County FIPS (may be NULL)', month: 'Month (first day)', zori: 'Observed rent index, dollars (rounded)', state_abbr: 'USPS state code (partition key)' } },
-  county_features: { source: 'zillow', description: 'Latest-month county metrics and a z-scored FLOAT[6] feature vector for comp sets (use array_distance).', columns: {
+  county_features: { source: 'zillow', description: 'Latest-month county metrics and a z-scored 6-value feature vector for comp sets (cast to FLOAT[6] for array_distance).', columns: {
     county_fips: 'County FIPS', month: 'Month', zori: 'Rent index, dollars', yoy: 'Year-over-year change', cagr3: '3-year compound annual growth',
     rent_to_income: 'Annual rent / median household income', renter_share: 'Renter share of households', pct_rent_burdened: 'Share of renters paying 30%+ of income',
     features: 'z-scored [log rent, yoy, cagr3, rent_to_income, renter_share, rent burden]' } },

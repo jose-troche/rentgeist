@@ -39,14 +39,19 @@ export async function runPipeline(o: PipelineOptions): Promise<Manifest> {
   const con = await db.connect();
   const tables = await transform(con, raw);
   const checks = await runChecks(con, tables, o.previousCounts);
-  checks.warnings.forEach(w => console.warn('[check] warning:', w));
+  const gha = !!process.env.GITHUB_ACTIONS;
+  checks.warnings.forEach(w => { console.warn('[check] warning:', w); if (gha) console.log(`::warning title=data check::${w}`); });
   if (checks.failures.length) {
-    checks.failures.forEach(f => console.error('[check] FAIL:', f));
+    checks.failures.forEach(f => { console.error('[check] FAIL:', f); if (gha) console.log(`::error title=data check::${f}`); });
     throw new Error(`${checks.failures.length} data-quality check(s) failed; nothing published.`);
   }
   rmSync(o.out, { recursive: true, force: true });
   const manifest = await writeSnapshot(con, tables, o.out, o.snapshot, { fixture: o.fixture, history: o.history });
   console.log(`[pipeline] snapshot ${o.snapshot}: ${tables.length} tables -> ${o.out}`);
+  if (gha) {
+    const counts = Object.entries(manifest.tables).map(([t, k]) => `${t}=${k.length}f`).join(' ');
+    console.log(`::notice title=pipeline::snapshot ${o.snapshot} published locally: ${counts}`);
+  }
   return manifest;
 }
 
@@ -80,6 +85,7 @@ async function main() {
 if (import.meta.url === `file://${process.argv[1]}`) {
   main().catch(e => {
     console.error(e);
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=pipeline::${String((e as Error)?.message ?? e).replace(/\n/g, ' ')}`);
     process.exit(1);
   });
 }

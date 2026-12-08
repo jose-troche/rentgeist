@@ -1,0 +1,92 @@
+# Deploys to the Cloudflare free tier after CI passes on main (or on demand).
+# Needs repo secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID. Optional: ANTHROPIC_API_KEY, TURNSTILE_SECRET,
+# HUD_API_TOKEN, CENSUS_API_KEY, BLS_API_KEY; optional repo variable TURNSTILE_SITE_KEY.
+name: deploy
+on:
+  workflow_run: { workflows: [ci], types: [completed], branches: [main] }
+  workflow_dispatch:
+concurrency: deploy
+jobs:
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check Cloudflare secrets
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::warning title=deploy skipped::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets to deploy."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ok == 'true'
+        with: { ref: "${{ github.event.workflow_run.head_sha || github.sha }}" }
+      - uses: pnpm/action-setup@v4
+        if: steps.gate.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ok == 'true'
+        with: { node-version: 22, cache: pnpm }
+      - if: steps.gate.outputs.ok == 'true'
+        run: pnpm install --frozen-lockfile
+
+      - name: Ensure R2 bucket
+        if: steps.gate.outputs.ok == 'true'
+        run: npx wrangler r2 bucket create rentgeist-data 2>&1 | tail -2 || true
+
+      - name: Build and deploy Worker
+        id: deploy
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          pnpm build
+          npx wrangler deploy --var "TURNSTILE_SITE_KEY:${{ vars.TURNSTILE_SITE_KEY }}" 2>&1 | tee deploy.log
+          url=$(grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' deploy.log | head -1)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "::notice title=deployed::$url"
+
+      - name: Worker secrets
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+        run: |
+          list=$(npx wrangler secret list 2>/dev/null || true)
+          if ! echo "$list" | grep -q SESSION_HMAC_KEY; then openssl rand -base64 32 | npx wrangler secret put SESSION_HMAC_KEY; fi
+          if [ -n "$ANTHROPIC_API_KEY" ]; then printf '%s' "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY; fi
+          if [ -n "$TURNSTILE_SECRET" ]; then printf '%s' "$TURNSTILE_SECRET" | npx wrangler secret put TURNSTILE_SECRET; fi
+
+      - name: Upload DuckDB engine and extensions to R2
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          npx tsx scripts/fetch-extensions.ts
+          npx tsx scripts/seed-r2.ts --remote --engine-only
+
+      - name: Publish real data if none exists yet
+        if: steps.gate.outputs.ok == 'true'
+        env:
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+          HUD_API_TOKEN: ${{ secrets.HUD_API_TOKEN }}
+        run: |
+          if npx wrangler r2 object get rentgeist-data/manifest.json --remote --pipe > /dev/null 2>&1; then
+            echo "Data already published."
+          else
+            pnpm pipeline --out out
+            npx tsx scripts/seed-r2.ts --remote --no-engine out
+          fi
+
+      - name: Smoke test
+        if: steps.gate.outputs.ok == 'true'
+        run: |
+          url="${{ steps.deploy.outputs.url }}"
+          for i in 1 2 3 4 5 6; do curl -sf "$url/api/health" && break; sleep 10; done
+          curl -sf "$url/data/manifest.json" | head -c 300; echo
+          curl -sfI "$url/engine/$(node -p "require('fs').readFileSync('shared/versions.ts','utf8').match(/DUCKDB_WASM_VERSION = '([^']+)'/)[1]")/duckdb-eh.wasm" | head -1
+          pnpm exec playwright install --with-deps chromium
+          BASE_URL="$url" pnpm exec playwright test tests/e2e/boot.spec.ts --project=chromium
+          echo "::notice title=live::$url"

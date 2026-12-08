@@ -1,0 +1,30 @@
+# Monthly real-data refresh (Zillow updates around the 16th). Publishes a new snapshot; manifest is written last.
+name: refresh-data
+on:
+  schedule: [{ cron: '23 14 18 * *' }]
+  workflow_dispatch:
+concurrency: deploy
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/cache@v4
+        with: { path: pipeline/.cache, key: "raw-${{ github.run_id }}", restore-keys: raw- }
+      - name: Build snapshot
+        run: pnpm pipeline --out out
+        env:
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+          HUD_API_TOKEN: ${{ secrets.HUD_API_TOKEN }}
+          PREVIOUS_MANIFEST_URL: ${{ vars.APP_URL && format('{0}/data/manifest.json', vars.APP_URL) || '' }}
+      - name: Publish to R2 (manifest last)
+        run: npx tsx scripts/seed-r2.ts --remote --no-engine out

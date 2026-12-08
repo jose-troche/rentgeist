@@ -14,8 +14,12 @@ export interface Catalog { snapshot: string; tables: CatalogTable[] }
 export interface Manifest {
   snapshot: string;
   createdAt: string;
+  /** true when built from synthetic fixtures (tests / local dev) */
+  fixture?: boolean;
   zillowEnabled: boolean;
-  engine: { duckdb: string };
+  engine: { duckdb: string; pipeline?: string };
+  /** object key -> size in bytes (for the bytes-read meter) */
+  sizes: Record<string, number>;
   /** table name -> list of object keys (relative to /data/) */
   tables: Record<string, string[]>;
   files: { catalog: string; pulse: string };

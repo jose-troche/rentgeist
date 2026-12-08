@@ -25,5 +25,22 @@
     "ZILLOW_ENABLED": "true",
     "TURNSTILE_SITE_KEY": ""
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Local end-to-end tests: build with CLOUDFLARE_ENV=e2e (scripted mock LLM, no remote AI binding).
+  "env": {
+    "e2e": {
+      "r2_buckets": [{ "binding": "DATA", "bucket_name": "rentgeist-data" }],
+      "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "QuotaCounter" }] },
+      "vars": {
+        "CHAT_PROVIDER": "mock",
+        "CHAT_MODEL": "mock",
+        "WORKERS_AI_MODEL": "",
+        "DAILY_LLM_CALL_BUDGET": "1000",
+        "SESSION_CALLS_PER_HOUR": "1000",
+        "ZILLOW_ENABLED": "true",
+        "TURNSTILE_SITE_KEY": "",
+        "SESSION_HMAC_KEY": "e2e-only-key"
+      }
+    }
+  }
 }

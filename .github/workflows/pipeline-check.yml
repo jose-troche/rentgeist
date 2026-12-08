@@ -1,0 +1,27 @@
+# Runs the real-data pipeline end to end (fetch, transform, checks) WITHOUT publishing anything.
+name: pipeline-check
+on:
+  workflow_dispatch:
+  push:
+    paths: ['pipeline/**', '.github/workflows/pipeline-check.yml']
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Real pipeline (no publish)
+        run: pnpm pipeline --out out
+        env:
+          CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
+          BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
+          HUD_API_TOKEN: ${{ secrets.HUD_API_TOKEN }}
+      - name: Summary
+        if: always()
+        run: |
+          test -f out/manifest.json && node -e "const m=require('./out/manifest.json');const t=require('./out/'+m.files.catalog);for(const x of t.tables)console.log('::notice title=table::'+x.name+' rows='+x.rowCount)" || true
+          du -sh out 2>/dev/null || true
