@@ -35,7 +35,10 @@ export function SqlEditor({ value, onChange, onRun }: Props) {
           sql({ dialect: PostgreSQL, schema, upperCaseKeywords: true }),
           placeholder('SELECT … FROM rent_county_monthly'),
           EditorView.theme(
-            { '&': { minHeight: '160px', maxHeight: '420px', background: 'var(--surface)', color: 'var(--ink)' }, '.cm-scroller': { overflow: 'auto', fontFamily: 'ui-monospace, monospace' }, '.cm-gutters': { background: 'var(--surface)', color: 'var(--ink-2)', border: 'none' } },
+            { '&': { minHeight: '160px', maxHeight: '420px', background: 'var(--surface)', color: 'var(--ink)' }, '.cm-scroller': { overflow: 'auto', fontFamily: 'ui-monospace, monospace' }, '.cm-gutters': { background: 'var(--surface)', color: 'var(--ink-2)', border: 'none' },
+              '.cm-activeLine': { backgroundColor: mode === 'dark' ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.035)' },
+              '.cm-activeLineGutter': { backgroundColor: mode === 'dark' ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.05)' },
+              '.cm-selectionBackground, &.cm-focused .cm-selectionBackground': { backgroundColor: mode === 'dark' ? 'rgba(106,171,241,0.25)' : 'rgba(27,100,190,0.18)' } },
             { dark: mode === 'dark' },
           ),
           EditorView.updateListener.of(u => { if (u.docChanged) changeRef.current(u.state.doc.toString()); }),

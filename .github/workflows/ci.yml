@@ -6,6 +6,8 @@ on:
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+permissions:
+  contents: write
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -28,6 +30,17 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium firefox webkit
       - name: End-to-end tests
         run: pnpm test:e2e
+      - name: Publish screenshots to the ci-artifacts branch (main only)
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          [ -d test-results/shots ] || exit 0
+          mkdir -p /tmp/shots && cp test-results/shots/*.png /tmp/shots/
+          git config user.name "rentgeist-ci" && git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan ci-artifacts-tmp
+          git rm -rfq . && rm -rf ./*
+          cp /tmp/shots/*.png . && echo "Screenshots for ${GITHUB_SHA}" > README.md
+          git add -A && git commit -qm "screenshots for ${GITHUB_SHA}"
+          git push -f origin HEAD:ci-artifacts
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: playwright-report, path: playwright-report, retention-days: 7 }
