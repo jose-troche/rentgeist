@@ -1,0 +1,6 @@
+{
+  "_comment": "Official CSV links from https://www.zillow.com/research/data/ (ZC7). Update by hand if Zillow changes them; never crawl.",
+  "county": "https://files.zillowstatic.com/research/public_csvs/zori/County_zori_uc_sfrcondomfr_sm_month.csv",
+  "metro": "https://files.zillowstatic.com/research/public_csvs/zori/Metro_zori_uc_sfrcondomfr_sm_month.csv",
+  "zip": "https://files.zillowstatic.com/research/public_csvs/zori/Zip_zori_uc_sfrcondomfr_sm_month.csv"
+}

@@ -12,3 +12,4 @@ test-results/
 !tests/**/synthetic/*.parquet
 .dev.vars
 .env
+.fixture-data-raw/

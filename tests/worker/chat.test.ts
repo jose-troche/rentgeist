@@ -1,8 +1,11 @@
-import { env, SELF, runInDurableObject } from 'cloudflare:test';
+import { env as rawEnv, SELF, runInDurableObject } from 'cloudflare:test';
+import type { Env } from '../../worker/env';
 import { describe, it, expect } from 'vitest';
 import { issueSession, verifySession } from '../../worker/session';
 import { validateChatBody } from '../../worker/chat';
 import type { QuotaCounter } from '../../worker/quota';
+
+const env = rawEnv as unknown as Env;
 
 async function token(): Promise<string> {
   const r = await SELF.fetch('https://x/api/session', { method: 'POST', body: '{}' });

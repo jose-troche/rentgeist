@@ -1,6 +1,9 @@
-import { env, SELF } from 'cloudflare:test';
+import { env as rawEnv, SELF } from 'cloudflare:test';
+import type { Env } from '../../worker/env';
 import { describe, it, expect, beforeAll } from 'vitest';
 import { parseRange } from '../../worker/data';
+
+const env = rawEnv as unknown as Env;
 
 const BODY = new Uint8Array(1000).map((_, i) => i % 256);
 
