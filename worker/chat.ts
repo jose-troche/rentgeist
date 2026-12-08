@@ -113,8 +113,12 @@ async function workersAi(env: Env, system: string, messages: Msg[]): Promise<Res
   }
   const tools = TOOLS.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
   try {
-    const out = (await env.AI.run(env.WORKERS_AI_MODEL as Parameters<Ai['run']>[0], { messages: oa, tools, max_tokens: 2048 } as never)) as WorkersAiOutput;
-    return new Response(toSSE(toBlocks(out)), { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
+    const out = (await env.AI.run(env.WORKERS_AI_MODEL as Parameters<Ai['run']>[0], { messages: oa, tools, max_tokens: 8192 } as never)) as WorkersAiOutput;
+    const blocks = toBlocks(out);
+    // Diagnostics as an SSE comment (ignored by clients) when the output could not be understood.
+    const unparsed = blocks.length === 1 && blocks[0].type === 'text' && blocks[0].text === NO_ANSWER;
+    const debug = unparsed ? `: raw ${JSON.stringify(out).slice(0, 1500).replace(/\n/g, ' ')}\n\n` : '';
+    return new Response(debug + toSSE(blocks), { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
   } catch (e) {
     return json({ error: 'upstream', detail: String(e).slice(0, 300) }, 502);
   }
@@ -153,9 +157,11 @@ export function toBlocks(out: WorkersAiOutput): Parameters<typeof toSSE>[0] {
     }
   }
   if (text) blocks.unshift({ type: 'text', text });
-  if (!blocks.length) blocks.push({ type: 'text', text: 'Sorry, I could not produce an answer.' });
+  if (!blocks.length) blocks.push({ type: 'text', text: NO_ANSWER });
   return blocks;
 }
+
+const NO_ANSWER = 'Sorry, I could not produce an answer.';
 
 function safeJson(s: string): unknown {
   try {
