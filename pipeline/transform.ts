@@ -61,14 +61,25 @@ export async function transform(con: DuckDBConnection, raw: RawPaths): Promise<s
   tables.push('fmr_county');
 
   // CPI: as-known-at release dates (approximation: ~13th of the following month).
+  // Months BLS never published (e.g. Oct 2025, during the federal shutdown) are filled by geometric
+  // interpolation between neighbours and flagged imputed = true.
   await run(`CREATE OR REPLACE TABLE cpi_monthly AS
-    WITH c AS (
+    WITH raw AS (
       SELECT make_date(CAST(year AS INTEGER), CAST(month AS INTEGER), 1) AS ref_month, series_id, CAST(value AS DOUBLE) AS v
-      FROM read_csv(${lit(raw.cpiCsv)}, header = true, all_varchar = true))
+      FROM read_csv(${lit(raw.cpiCsv)}, header = true, all_varchar = true)),
+    c AS (
+      SELECT ref_month, max(v) FILTER (series_id = 'CUUR0000SA0') AS cpi_all, max(v) FILTER (series_id = 'CUUR0000SEHA') AS cpi_rent
+      FROM raw GROUP BY ref_month),
+    months AS (
+      SELECT CAST(range AS DATE) AS ref_month
+      FROM range((SELECT min(ref_month) FROM c), (SELECT max(ref_month) FROM c) + INTERVAL 1 MONTH, INTERVAL 1 MONTH)),
+    j AS (SELECT m.ref_month, c.cpi_all, c.cpi_rent FROM months m LEFT JOIN c USING (ref_month))
     SELECT ref_month, CAST(ref_month + INTERVAL 1 MONTH + INTERVAL 12 DAY AS DATE) AS release_date,
-           max(v) FILTER (series_id = 'CUUR0000SA0') AS cpi_all,
-           max(v) FILTER (series_id = 'CUUR0000SEHA') AS cpi_rent
-    FROM c GROUP BY ref_month ORDER BY ref_month`);
+           coalesce(cpi_all, round(sqrt(lag(cpi_all) OVER w * lead(cpi_all) OVER w), 3)) AS cpi_all,
+           coalesce(cpi_rent, round(sqrt(lag(cpi_rent) OVER w * lead(cpi_rent) OVER w), 3)) AS cpi_rent,
+           cpi_all IS NULL AS imputed
+    FROM j WINDOW w AS (ORDER BY ref_month)
+    ORDER BY ref_month`);
   tables.push('cpi_monthly');
 
   if (!raw.zillow) return tables;

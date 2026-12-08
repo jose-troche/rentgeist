@@ -96,7 +96,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         setCatalog(cat);
         setPulse(pul);
-        setDataContext(man, cat);
+        setDataContext(man, cat, zOn);
         try {
           const [{ getEngine }, { createViews }] = await Promise.all([import('../db/engine'), import('../db/views')]);
           const e = await getEngine();

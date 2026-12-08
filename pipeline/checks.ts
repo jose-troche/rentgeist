@@ -38,6 +38,10 @@ export async function runChecks(con: DuckDBConnection, tables: string[], previou
   if (has('cpi_monthly')) {
     const gaps = await scalar(con, `SELECT count(*) FROM (SELECT ref_month, lag(ref_month) OVER (ORDER BY ref_month) AS p FROM cpi_monthly) WHERE p IS NOT NULL AND ref_month <> p + INTERVAL 1 MONTH`);
     if (gaps) failures.push(`cpi_monthly: ${gaps} gaps in monthly series`);
+    const imputed = await scalar(con, `SELECT count(*) FROM cpi_monthly WHERE imputed`);
+    const unfilled = await scalar(con, `SELECT count(*) FROM cpi_monthly WHERE cpi_all IS NULL`);
+    if (imputed) warnings.push(`cpi_monthly: ${imputed} unpublished month(s) filled by interpolation`);
+    if (unfilled) failures.push(`cpi_monthly: ${unfilled} month(s) could not be filled (gap longer than one month)`);
   }
   if (has('rent_county_monthly')) {
     const coverage = await scalar(con, `

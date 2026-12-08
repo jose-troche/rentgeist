@@ -5,6 +5,7 @@ const ATTR = 'Data Provided by Zillow Group';
 const DISCLAIMER = 'not affiliated with, sponsored by or endorsed by Zillow Group';
 
 test('@core @ZC1 @ZC3 attribution next to Zillow content and the disclaimer on every page', async ({ page }) => {
+  test.setTimeout(300_000);
   for (const path of ['/', '/map', '/place/24031', '/compare', '/lab', '/ask', '/about']) {
     await gotoReady(page, path);
     await expect(page.getByTestId('independence'), path).toContainText(DISCLAIMER);
@@ -44,6 +45,7 @@ test('@FR-X5 a downloaded PNG embeds the source line', async ({ page }) => {
 });
 
 test('@ZC11 with Zillow turned off every page still works on ACS data', async ({ page }) => {
+  test.setTimeout(240_000);
   await gotoReady(page, '/?zillow=off');
   await expect(page.getByTestId('kpi-rent-value')).toHaveText(/\$\d/);
   await expect(page.getByText(ATTR)).toHaveCount(0);

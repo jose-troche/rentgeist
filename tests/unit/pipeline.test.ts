@@ -89,3 +89,13 @@ describe('pipeline (fixture mode) @FR-D3 @DR4', () => {
     expect(m.files.pulse).toBe('');
   });
 });
+
+describe('CPI gaps', () => {
+  it('fills the unpublished Oct 2025 CPI by interpolation and flags it', async () => {
+    const rows = await q(`SELECT ref_month, cpi_all, imputed FROM cpi_monthly WHERE ref_month BETWEEN '2025-09-01' AND '2025-11-01' ORDER BY ref_month`);
+    expect(rows.map(r => r.imputed)).toEqual([false, true, false]);
+    const [a, b, c] = rows.map(r => Number(r.cpi_all));
+    expect(b).toBeGreaterThan(a);
+    expect(b).toBeLessThan(c);
+  });
+});

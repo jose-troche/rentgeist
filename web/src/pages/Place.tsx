@@ -102,7 +102,7 @@ export function Place() {
 
   return (
     <div className="flex flex-col gap-4">
-      <nav className="text-sm"><Link to="/map">← Map</Link></nav>
+      <nav className="text-sm crumbs" aria-label="Breadcrumb"><Link to="/map">← Map</Link></nav>
       <header className="card p-5 flex flex-wrap items-end justify-between gap-4" data-testid="place-header">
         <div>
           <h1 className="text-2xl font-semibold m-0">{h ? `${h.county_name}, ${h.state_abbr}` : fips}</h1>

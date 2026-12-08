@@ -4,7 +4,8 @@ import { gotoReady } from './helpers';
 test('@core @FR-M1 @FR-M2 choropleth renders and the timeline changes frames', async ({ page }) => {
   await gotoReady(page, '/map');
   const card = page.getByTestId('chart-map');
-  await expect(card.locator('canvas').first()).toBeVisible();
+  if ((page.viewportSize()?.width ?? 1200) >= 640) await expect(card.locator('canvas').first()).toBeVisible();
+  else await expect(page.getByTestId('map-list').locator('li').first()).toBeVisible();
   const month = page.getByTestId('map-month');
   const latest = await month.textContent();
   await page.getByTestId('map-scrubber').fill('0');

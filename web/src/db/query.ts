@@ -14,9 +14,14 @@ export interface QueryResult {
 
 let manifest: Manifest | null = null;
 let catalog: Catalog | null = null;
-export function setDataContext(m: Manifest | null, c: Catalog | null) {
+let zillowOn = true;
+export function setDataContext(m: Manifest | null, c: Catalog | null, zOn = true) {
   manifest = m;
   catalog = c;
+  zillowOn = zOn;
+}
+export function isZillowOn(): boolean {
+  return zillowOn;
 }
 
 /** Tables referenced by a query (word match against the catalog). */
@@ -25,6 +30,7 @@ export function referencedTables(sql: string): string[] {
   return names.filter(n => new RegExp(`\\b${n}\\b`, 'i').test(sql));
 }
 export function touchesZillow(sql: string): boolean {
+  if (!zillowOn) return false;
   const z = new Set(catalog?.tables.filter(t => t.source === 'zillow').map(t => t.name) ?? []);
   return referencedTables(sql).some(t => z.has(t));
 }

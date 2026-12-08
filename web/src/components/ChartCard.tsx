@@ -89,7 +89,7 @@ export function ChartCard({ title, subtitle, sql, result, loading, error, option
         {error ? (
           <div className="ink-2 text-sm p-6" role="alert">Could not load this chart: {error}</div>
         ) : loading && !result ? (
-          <div className="animate-pulse rounded-lg" style={{ height, background: 'color-mix(in srgb, var(--ink) 5%, transparent)' }} aria-label="Loading chart" />
+          <div className="animate-pulse rounded-lg" style={{ height, background: 'color-mix(in srgb, var(--ink) 5%, transparent)' }} role="status" aria-label="Loading chart" />
         ) : isEmpty ? (
           <div className="ink-2 text-sm p-6">{empty ?? 'No data for this view.'}</div>
         ) : view === 'table' && result ? (

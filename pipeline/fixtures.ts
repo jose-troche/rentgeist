@@ -151,6 +151,7 @@ export function writeFixtureRaw(dir: string): void {
     for (let y = 2019; y <= 2026; y++) for (let m = 1; m <= 12; m++) {
       if (y === 2026 && m > 10) break;
       v *= 1 + g / 12;
+      if (y === 2025 && m === 10) continue; // BLS did not publish Oct 2025 CPI
       out.push({ year: String(y), period: `M${String(m).padStart(2, '0')}`, value: v.toFixed(3) });
     }
     return { seriesID: id, data: out.reverse() };
