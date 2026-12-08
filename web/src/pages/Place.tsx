@@ -36,7 +36,7 @@ export function Place() {
   const histOption = useMemo(() => {
     const rows = hist.result?.rows ?? [];
     return {
-      grid: { left: 8, right: 24, top: 32, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 24, top: 40, bottom: 8, containLabel: true },
       legend: { top: 0, left: 0 },
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => fmt(v, 'usd') },
       xAxis: { type: 'time' },
@@ -48,7 +48,7 @@ export function Place() {
             symbol: 'circle', symbolSize: 9, label: { show: true, position: 'top', color: c.ink2, fontSize: 11, formatter: (d: { name: string }) => d.name },
             data: [
               { name: `Peak ${fmt(p.peak, 'usd')}`, coord: [p.peak_month, p.peak], itemStyle: { color: c.up, borderColor: c.surface, borderWidth: 2 } },
-              { name: `Low ${fmt(p.trough, 'usd')}`, coord: [p.trough_month, p.trough], label: { position: 'bottom' }, itemStyle: { color: c.down, borderColor: c.surface, borderWidth: 2 } },
+              { name: `Low ${fmt(p.trough, 'usd')}`, coord: [p.trough_month, p.trough], label: { position: 'right' }, itemStyle: { color: c.down, borderColor: c.surface, borderWidth: 2 } },
             ],
           } : undefined,
         },

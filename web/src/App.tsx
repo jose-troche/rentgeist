@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { NavLink, Route, Routes } from 'react-router';
+import { NavLink, Route, Routes, useLocation } from 'react-router';
 import { useApp } from './state/app';
 import { INDEPENDENCE_DISCLAIMER, ZILLOW_ATTRIBUTION } from '../../shared/catalog';
 import { Pulse } from './pages/Pulse';
@@ -27,6 +27,7 @@ function EnginePill() {
 export function App() {
   const { mode, toggleMode, manifest, dataError, zillowOn } = useApp();
   const [drawer, setDrawer] = useState(false);
+  const loc = useLocation();
   const links: Array<[string, string]> = [['/', 'Pulse'], ['/map', 'Map'], ['/compare', 'Compare'], ['/lab', 'SQL Lab'], ['/ask', 'Ask'], ['/about', 'About']];
   return (
     <div className="min-h-screen flex flex-col">
@@ -42,6 +43,9 @@ export function App() {
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <EnginePill />
+            {!loc.pathname.startsWith('/ask') && (
+              <button className="btn btn-primary" onClick={() => setDrawer(true)} data-testid="ask-fab">Ask ✦</button>
+            )}
             <button className="btn" onClick={toggleMode} aria-label={`Switch to ${mode === 'dark' ? 'light' : 'dark'} mode`} data-testid="theme-toggle">{mode === 'dark' ? '☀' : '☾'}</button>
           </div>
         </div>
@@ -73,9 +77,6 @@ export function App() {
         )}
       </main>
 
-      {!location.pathname.startsWith('/ask') && (
-        <button className="btn btn-primary fixed bottom-5 right-5 z-40 shadow-lg rounded-full px-4 py-2" onClick={() => setDrawer(true)} data-testid="ask-fab">Ask Rentgeist</button>
-      )}
       {drawer && (
         <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-label="Ask Rentgeist" onClick={() => setDrawer(false)}>
           <div className="h-full w-full max-w-md p-4 flex flex-col gap-3 shadow-2xl" style={{ background: 'var(--page)' }} onClick={e => e.stopPropagation()}>

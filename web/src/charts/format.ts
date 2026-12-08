@@ -13,7 +13,7 @@ export function fmt(v: unknown, f: Format = 'num', signed = false): string {
   const sign = (s: string) => (signed && n > 0 ? '+' : '') + s.replace('-', '−');
   switch (f) {
     case 'usd': return sign(usd.format(n));
-    case 'pct': return sign(`${(n * 100).toFixed(Math.abs(n) < 0.1 ? 1 : 0)}%`);
+    case 'pct': return sign(`${(n * 100).toFixed(1).replace(/\.0$/, '')}%`);
     case 'pp': return sign(`${(n * 100).toFixed(1)} pp`);
     default: return sign(num.format(n));
   }

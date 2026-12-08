@@ -46,14 +46,14 @@ export function Pulse() {
   const realOption = useMemo(() => {
     const rows = real.result?.rows ?? [];
     return {
-      grid: { left: 8, right: 70, top: 32, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 24, top: 32, bottom: 8, containLabel: true },
       legend: { top: 0, left: 0 },
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => fmt(v, 'usd') },
       xAxis: { type: 'time' },
       yAxis: { type: 'value', scale: true, axisLabel: { formatter: axisFormatter('usd') } },
       series: [
-        { type: 'line', name: 'Nominal', data: rows.map(r => [r.month, r.nominal]), showSymbol: false, color: pal[0], endLabel: { show: true, formatter: 'Nominal', color: c.ink2 } },
-        { type: 'line', name: 'Real (latest $)', data: rows.map(r => [r.month, r.real]), showSymbol: false, color: pal[1], endLabel: { show: true, formatter: 'Real', color: c.ink2 } },
+        { type: 'line', name: 'Nominal', data: rows.map(r => [r.month, r.nominal]), showSymbol: false, color: pal[0] },
+        { type: 'line', name: 'Real (latest $)', data: rows.map(r => [r.month, r.real]), showSymbol: false, color: pal[1] },
       ],
     };
   }, [real.result, mode]);
@@ -83,7 +83,7 @@ export function Pulse() {
     if (!cur) return null;
     const list = [...cur.list].sort((a, b) => a.yoy - b.yoy);
     return {
-      grid: { left: 8, right: 56, top: 8, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 56, top: 32, bottom: 8, containLabel: true },
       xAxis: { type: 'value', axisLabel: { formatter: axisFormatter('pct') } },
       yAxis: { type: 'category', data: list.map(d => d.name), animationDurationUpdate: 500, axisLabel: { width: 130, overflow: 'truncate' } },
       tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: number) => fmt(v, 'pct', true) },
@@ -93,7 +93,7 @@ export function Pulse() {
         data: list.map(d => ({ value: d.yoy, itemStyle: { color: d.yoy >= 0 ? c.up : c.down, borderRadius: d.yoy >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4] } })),
         label: { show: true, position: 'right', color: c.ink2, fontSize: 11, formatter: (p: { value: number }) => fmt(p.value, 'pct', true), valueAnimation: !testMode },
       }],
-      graphic: [{ type: 'text', right: 16, bottom: 16, style: { text: fmtMonth(cur.month), font: '600 22px system-ui', fill: c.axis } }],
+      graphic: [{ type: 'text', right: 24, top: 4, style: { text: fmtMonth(cur.month), font: '600 20px system-ui', fill: c.axis } }],
     };
   }, [cur, mode, testMode]);
 

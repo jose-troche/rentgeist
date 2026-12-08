@@ -49,15 +49,14 @@ export function Compare() {
   const indexedOption = useMemo(() => {
     const rows = indexedQ.result?.rows ?? [];
     return {
-      grid: { left: 8, right: 130, top: 16, bottom: 8, containLabel: true },
+      grid: { left: 8, right: 24, top: 48, bottom: 8, containLabel: true },
       tooltip: { trigger: 'axis', valueFormatter: (v: number) => v?.toFixed(1) },
-      legend: { show: false },
+      legend: { type: 'scroll', top: 0, left: 0, right: 0 },
       xAxis: { type: 'time' },
-      yAxis: { type: 'value', scale: true, name: 'Index (start = 100)', nameTextStyle: { align: 'left' } },
+      yAxis: { type: 'value', scale: true },
       series: shown.map((f, i) => ({
         type: 'line', name: names.get(f) ?? f, showSymbol: false, color: pal[i], lineStyle: { width: i === 0 ? 3 : 2 },
         data: rows.filter(r => r.county_fips === f).map(r => [r.month, r.indexed]),
-        endLabel: { show: true, formatter: '{a}', color: c.ink2, fontSize: 11, width: 120, overflow: 'truncate' },
       })),
     };
   }, [indexedQ.result, shown.join(), names, mode]);
@@ -65,7 +64,8 @@ export function Compare() {
   const slopeOption = useMemo(() => {
     const rows = slopeQ.result?.rows ?? [];
     return {
-      grid: { left: 70, right: 160, top: 24, bottom: 16 },
+      grid: { left: 8, right: 56, top: 48, bottom: 8, containLabel: true },
+      legend: { type: 'scroll', top: 0, left: 0, right: 0 },
       tooltip: { trigger: 'item', valueFormatter: (v: number) => fmt(v, 'usd') },
       xAxis: { type: 'category', data: ['3 years ago', 'Latest'], boundaryGap: false, axisLine: { show: false }, axisLabel: { color: c.ink2 } },
       yAxis: { type: 'value', scale: true, axisLabel: { formatter: (v: number) => fmt(v, 'usd') } },
@@ -74,7 +74,8 @@ export function Compare() {
         return {
           type: 'line', name: names.get(f) ?? f, color: pal[i], symbolSize: 8, lineStyle: { width: i === 0 ? 3 : 2 },
           data: r ? [r.start_rent, r.end_rent] : [],
-          label: { show: true, position: 'right', color: c.ink2, fontSize: 11, formatter: (p: { dataIndex: number; value: number }) => (p.dataIndex === 1 ? `${fmt(p.value, 'usd')} ${names.get(f) ?? ''}` : '') },
+          label: { show: true, position: 'right', color: c.ink2, fontSize: 11, formatter: (p: { dataIndex: number; value: number }) => (p.dataIndex === 1 ? fmt(p.value, 'usd') : '') },
+          labelLayout: { hideOverlap: true },
         };
       }),
     };
