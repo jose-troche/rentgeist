@@ -7,7 +7,7 @@ import { appendFileSync, writeFileSync } from 'node:fs';
 
 const OUT = 'probe-report.txt';
 const QUESTION = process.env.PROBE_QUESTION ?? 'Which of the 50 largest metros have negative real rent growth?';
-const MODELS = (process.env.PROBE_MODELS ?? '@cf/zai-org/glm-4.7-flash,@cf/openai/gpt-oss-120b,@cf/zai-org/glm-5.2,@cf/moonshotai/kimi-k2.6').split(',');
+const MODELS = (process.env.PROBE_MODELS ?? '@cf/zai-org/glm-4.7-flash,@cf/openai/gpt-oss-120b').split(',');
 const log = (s: string) => appendFileSync(OUT, s.replace(/\n/g, ' ⏎ ') + '\n');
 
 test('probe live Ask across models', async ({ browser }) => {

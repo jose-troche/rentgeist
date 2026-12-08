@@ -2,8 +2,6 @@
 name: probe-ask
 on:
   workflow_dispatch:
-  push:
-    paths: ['tests/probe/**', '.github/workflows/probe-ask.yml']
 jobs:
   probe:
     runs-on: ubuntu-latest

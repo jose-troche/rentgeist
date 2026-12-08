@@ -98,8 +98,6 @@ export async function handleChat(req: Request, env: Env): Promise<Response> {
 export const WORKERS_AI_ALLOWLIST = [
   '@cf/zai-org/glm-4.7-flash',
   '@cf/openai/gpt-oss-120b',
-  '@cf/zai-org/glm-5.2',
-  '@cf/moonshotai/kimi-k2.6',
   '@cf/nvidia/nemotron-3-120b-a12b',
 ];
 
