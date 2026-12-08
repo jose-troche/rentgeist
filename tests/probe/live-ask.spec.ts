@@ -39,3 +39,4 @@ test('probe live Ask', async ({ page }) => {
   if (await toggle.count()) { await toggle.click(); log(`steps: ${(await turn.getByTestId('steps').innerText()).slice(0, 3000)}`); }
   log(`answer: ${(await turn.innerText()).slice(0, 2000)}`);
 });
+// re-run 2026-12-08T18:40:00Z
