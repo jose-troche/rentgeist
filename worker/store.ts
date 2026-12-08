@@ -7,7 +7,8 @@ const metaCache = new Map<string, { meta: BlobMeta | null; at: number }>();
 export async function getMeta(kv: KVNamespace, key: string): Promise<BlobMeta | null> {
   const hit = metaCache.get(key);
   if (hit && (!isMutable(key) || Date.now() - hit.at < 30_000) && hit.meta) return hit.meta;
-  const meta = (await kv.get(metaKey(key), { type: 'json' as const, cacheTTL: isMutable(key) ? 60 : 86_400 })) as BlobMeta | null;
+  const opts: KVNamespaceGetOptions<'json'> = { type: 'json', cacheTtl: isMutable(key) ? 60 : 86_400 };
+  const meta = await kv.get<BlobMeta>(metaKey(key), opts);
   metaCache.set(key, { meta, at: Date.now() });
   return meta;
 }
@@ -26,7 +27,7 @@ export function rangeStream(kv: KVNamespace, key: string, meta: BlobMeta, start:
         controller.close();
         return;
       }
-      const buf = await kv.get(chunkKey(key, i), { type: 'arrayBuffer', cacheTTL: ttl });
+      const buf = await kv.get(chunkKey(key, i), { type: 'arrayBuffer', cacheTtl: ttl });
       if (!buf) {
         controller.error(new Error(`missing chunk ${i} of ${key}`));
         return;
