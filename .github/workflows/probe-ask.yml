@@ -1,0 +1,24 @@
+# One-off diagnostic: drives the live /ask page and reports what the model and agent did.
+name: probe-ask
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tests/probe/**', '.github/workflows/probe-ask.yml']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Probe
+        run: BASE_URL=https://rentgeist.troche.workers.dev pnpm exec playwright test --config tests/probe/playwright.probe.config.ts || true
+      - name: Report
+        if: always()
+        run: |
+          [ -f probe-report.txt ] || { echo "::error::no report"; exit 0; }
+          i=0; while IFS= read -r line; do i=$((i+1)); echo "::notice title=probe $i::${line:0:4000}"; done < probe-report.txt
