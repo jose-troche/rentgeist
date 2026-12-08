@@ -2,7 +2,7 @@
  * Deterministic fixture generator (FR-D3). Writes raw files in the SAME formats the real sources produce,
  * so fixture runs exercise the real transforms. Zillow-shaped series are SYNTHETIC (ZC8): never real Zillow data.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 // Real county FIPS and names (public geographic facts); all rent values below are synthetic.
@@ -78,6 +78,13 @@ function series(key: string, base: number, months: number): Array<number | null>
 }
 const csvCell = (v: string | number | null) => (v === null ? '' : typeof v === 'string' && /[",]/.test(v) ? `"${v.replace(/"/g, '""')}"` : String(v));
 const csv = (rows: Array<Array<string | number | null>>) => rows.map(r => r.map(csvCell).join(',')).join('\n') + '\n';
+
+/** Only the synthetic ACS files (used by the check-only pipeline run when no Census key is configured). */
+export function writeFixtureAcsOnly(dir: string): void {
+  const tmp = join(dir, '.acs-fixture');
+  writeFixtureRaw(tmp);
+  for (let year = 2019; year <= 2024; year++) writeFileSync(join(dir, `acs_${year}.json`), readFileSync(join(tmp, `acs_${year}.json`)));
+}
 
 export function writeFixtureRaw(dir: string): void {
   mkdirSync(dir, { recursive: true });

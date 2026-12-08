@@ -15,7 +15,7 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - name: Real pipeline (no publish)
-        run: pnpm pipeline --out out
+        run: pnpm pipeline --out out $([ -z "$CENSUS_API_KEY" ] && echo --acs-fixture)
         env:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
           BLS_API_KEY: ${{ secrets.BLS_API_KEY }}
