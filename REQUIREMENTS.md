@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Status | Draft v1.1 — 2026-12-07 (adds §3.4 Zillow data-use compliance) |
+| Status | Draft v1.2 — 2026-12-07 (§3.4 Zillow data-use compliance; ZC12 optional) |
 | Owner | Jose Troche |
 | Companion | [`DEPLOYMENT.md`](./DEPLOYMENT.md): architecture, free-tier budget, configuration, CI/CD, runbook |
 | Stack | TypeScript end to end · React + Vite · DuckDB-WASM · Apache ECharts · Cloudflare Workers (static assets + API) · R2 · Durable Objects · Turnstile · Playwright |
@@ -100,7 +100,7 @@ Rentgeist is a **personal, non-commercial, educational** project that shows Duck
 | ToU §5, prohibited uses | Bars reproducing or distributing Services content except as permitted, automated scraping, and using the Services to build competing products. | No scraping, no bulk redistribution of Zillow series, and no listing, valuation or pricing features. |
 | ToU §15–16 | The data is provided as is, with no warranty of accuracy. | Shown as a disclaimer. |
 
-> **Interpretation note:** The Terms of Use don't name ZORI or the Research CSVs specifically. §4(C) covers "aggregate level data" on Zillow's Local-Info Pages. Rentgeist treats the Research downloads under the public-data statement and follows the stricter §4(C) rules as its standard. This is a good-faith reading, not legal advice. ZC12 adds a written confirmation step before public launch.
+> **Interpretation note:** The Terms of Use don't name ZORI or the Research CSVs specifically. §4(C) covers "aggregate level data" on Zillow's Local-Info Pages. Rentgeist treats the Research downloads under the public-data statement and follows the stricter §4(C) rules as its standard. This is a good-faith reading, not legal advice. The terms require no permission or notice for this use; ZC12 describes an optional courtesy contact.
 
 **Requirements**
 
@@ -118,7 +118,7 @@ Rentgeist is a **personal, non-commercial, educational** project that shows Duck
 - **ZC9, non-commercial:** No ads, paid tiers, sponsorships tied to the data, lead capture or data sales. **Rentgeist must not be deployed or used for employer business purposes** (for example, rent comps for a property company) without a separate agreement with Zillow. Within Vivmark, present it only as a technology demo of DuckDB and agentic analytics, not as a rent-analysis tool.
 - **ZC10, not a competing product:** No property-level data, listings, valuations, rent estimates for individual units, Zillow forecasts (ZORF) or Zestimates. Rentgeist doesn't present itself as a tool for setting or comparing rent prices.
 - **ZC11, kill switch:** A `ZILLOW_ENABLED` flag (Worker var + manifest field). When it is `false`, the Worker returns `410 Gone` for `*/zillow/*`, the app hides Zillow layers, and rent charts switch to the **HUD FMR + ACS median gross rent fallback** (annual, public domain). The fallback must keep every route working (tested).
-- **ZC12, launch gate:** Before the repo or app goes public, send a short notice to Zillow Research's contact address describing the project (non-commercial, attribution, no redistribution) and asking them to confirm or raise concerns. Record the outcome in `/docs/zillow-correspondence.md`. If Zillow objects, turn on ZC11 and ship with the fallback.
+- **ZC12, optional contact (not a launch gate):** Zillow's terms require no permission or notice for non-commercial, attributed use, so the app can launch publicly without contacting Zillow. Contact Zillow Research only if (a) Zillow reaches out, or (b) the use expands beyond §3.4 (for example, any commercial or employer use, or bulk data access). Record any correspondence in `docs/zillow-correspondence.md`. If Zillow objects at any point, turn on ZC11.
 - **ZC13, AI answers:** The agent's system prompt tells it to cite Zillow per ZC1 whenever an answer uses Zillow-derived tables, and the UI adds the citation to the answer card automatically, whatever the model writes. `run_sql` results sent to the LLM stay capped at 50 rows, so the agent can't be used to dump tables.
 
 ---
@@ -289,7 +289,7 @@ IDs are stable and referenced by tests (`@FR-xx` tags in Playwright titles).
 | **M1: Data + Pulse** | Real pipeline → R2, manifest/snapshots, DR4 checks, Pulse dashboard, theme | Monthly refresh workflow succeeds end to end; FR-P complete |
 | **M2: Explore** | Map, Place, Compare, SQL Lab + gallery, bytes meter | All FR-M/L/C/S specs green on 4 browser projects |
 | **M3: Ask** | Chat proxy, Quota DO, Turnstile, agent loop, ChartSpec, mock provider | `ask.spec` green; live demo answers 5 starter questions correctly |
-| **M4: Polish & launch** | A11y, perf budgets, visual tests, FR-V1 (+ DuckLake spike), README with GIFs, LinkedIn write-up | NFR table met; `compliance.spec` green; ZC12 notice sent to Zillow with no objection after 14 days (or ZC11 fallback on); public launch |
+| **M4: Polish & launch** | A11y, perf budgets, visual tests, FR-V1 (+ DuckLake spike), README with GIFs, LinkedIn write-up | NFR table met; `compliance.spec` green; public launch |
 
 ---
 
@@ -297,7 +297,7 @@ IDs are stable and referenced by tests (`@FR-xx` tags in Playwright titles).
 
 | ID | Risk / question | Mitigation |
 |---|---|---|
-| R1 | Zillow could read the Terms of Use more strictly than §3.4 does (for example, treating the browser-readable Parquet as redistribution) | Same-origin serving, minimal fields and no bulk export (ZC5–6), the ZC12 notice before launch, and the ZC11 kill switch with a fully tested HUD/ACS fallback. |
+| R1 | Zillow could read the Terms of Use more strictly than §3.4 does (for example, treating the browser-readable Parquet as redistribution) | Same-origin serving, minimal fields and no bulk export (ZC5–6), and the ZC11 kill switch with a fully tested HUD/ACS fallback. Respond promptly if Zillow makes contact (ZC12). |
 | R7 | Rentgeist gets mixed up with Jose's employer use (a home-rental company) | ZC9. Keep the repo, domain and deployment personal. Use it at work only as a technology demo. |
 | R2 | DuckDB-WASM trails native DuckDB (2.0 features like VARIANT and NEAREST joins aren't available in the browser yet) | Design for the 1.5 feature set; enforce DR3 / TR7. Upgrade when duckdb-wasm moves to 2.x. |
 | R3 | Zillow metro names don't map cleanly to CBSA codes | County is the primary key; metro mapping via a crosswalk plus a manual overrides seed, with coverage reported in data checks. |

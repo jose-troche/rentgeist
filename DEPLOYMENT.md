@@ -118,7 +118,7 @@ rentgeist/
 │  ├─ sources/zillow-urls.json  # pinned official CSV URLs (ZC7); no crawling
 │  └─ fixtures/                 # tiny CSVs for --fixture mode; Zillow-shaped series are SYNTHETIC (ZC8)
 ├─ docs/
-│  └─ zillow-correspondence.md  # ZC12 launch-gate record
+│  └─ zillow-correspondence.md  # ZC12 record of any Zillow correspondence (optional)
 ├─ tests/
 │  ├─ e2e/                      # *.spec.ts (Playwright)
 │  ├─ worker/                   # *.test.ts (pool-workers)
@@ -625,7 +625,7 @@ If Worker request volume gets close to the free limit:
 | **Engine won't boot** | Check jsDelivr reachability and the CSP. Flip `VITE_DUCKDB_BUNDLE=local` if the pinned wasm fits under the static-asset file size limit, otherwise host bundles in R2 under `/data/duckdb/`. |
 | **"Ask is resting"** | The daily budget is exhausted. Raise `DAILY_LLM_CALL_BUDGET` with `wrangler deploy --var` or wait for 00:00 UTC. |
 | **Zillow asks to stop, or raises concerns** | Set `ZILLOW_ENABLED=false` (`wrangler deploy --var ZILLOW_ENABLED:false`) and run `pnpm pipeline --publish-manifest <current> --no-zillow`. The app switches to the HUD/ACS fallback right away. Then delete the `*/zillow/*` prefixes from R2, record it in `docs/zillow-correspondence.md` and reply to Zillow. |
-| **Pre-launch (ZC12)** | Email Zillow Research's contact address with: what Rentgeist is, that it's non-commercial, the attribution text, no bulk downloads, same-origin serving, and the repo link. Log the date and outcome in `docs/zillow-correspondence.md`. |
+| **Zillow contact (ZC12, optional)** | Not required for launch. If Zillow reaches out, or you plan to expand use, reply with what Rentgeist is, that it's non-commercial, the attribution text, no bulk downloads and same-origin serving. Log it in `docs/zillow-correspondence.md`. |
 | **Upgrading DuckDB** | Bump `@duckdb/duckdb-wasm` and `@duckdb/node-api` **together** to the same minor, update `shared/versions.ts`, re-run the pipeline in fixture mode, refresh the golden results and review the screenshot diffs. |
 
 ---
