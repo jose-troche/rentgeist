@@ -4,7 +4,21 @@ import { join } from 'node:path';
 import { STATE_ABBR } from '../../shared/states';
 
 const UA = 'Rentgeist-pipeline (+https://github.com/jose-troche/rentgeist)';
-const log = (...a: unknown[]) => console.log('[fetch]', ...a);
+const gha = !!process.env.GITHUB_ACTIONS;
+const log = (...a: unknown[]) => {
+  console.log('[fetch]', ...a);
+  if (gha) console.log(`::notice title=fetch::${a.map(String).join(' ')}`);
+};
+
+/** Reads a JSON body, or throws an error that names the source, status and the start of the body. */
+async function jsonOrExplain<T>(r: Response, what: string): Promise<T> {
+  const text = await r.text();
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(`${what}: HTTP ${r.status}, expected JSON but got: ${text.replace(/\s+/g, ' ').slice(0, 200)}`);
+  }
+}
 
 async function get(url: string, init: RequestInit = {}): Promise<Response> {
   for (let attempt = 1; ; attempt++) {
@@ -43,11 +57,13 @@ export async function fetchAcs(dir: string, firstYear: number, key?: string): Pr
     const url = `https://api.census.gov/data/${y}/acs/acs5?get=${ACS_VARS.join(',')}&for=county:*${key ? `&key=${key}` : ''}`;
     const r = await get(url);
     if (!r.ok) { log('acs', y, 'not available', r.status); continue; }
-    writeFileSync(file, await r.text());
+    const body = await jsonOrExplain<unknown[]>(r, `Census ACS ${y}`).catch(e => { log('acs', y, String(e).slice(0, 300)); return null; });
+    if (!Array.isArray(body)) continue;
+    writeFileSync(file, JSON.stringify(body));
     years.push(y);
     log('acs', y, 'ok');
   }
-  if (years.length < 3) throw new Error(`Only ${years.length} ACS vintages fetched`);
+  if (years.length < 3) throw new Error(`Only ${years.length} ACS vintages fetched (set a CENSUS_API_KEY secret if the Census API is rate-limiting shared CI IPs)`);
   return years;
 }
 
@@ -59,7 +75,7 @@ export async function fetchBls(dir: string, firstYear: number, key?: string): Pr
   for (let start = firstYear; start <= now; start += span) {
     const body = { seriesid: series, startyear: String(start), endyear: String(Math.min(now, start + span - 1)), ...(key ? { registrationkey: key } : {}) };
     const r = await get('https://api.bls.gov/publicAPI/v2/timeseries/data/', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-    const j = (await r.json()) as { status: string; message?: string[]; Results?: { series: Array<{ seriesID: string; data: Array<{ year: string; period: string; value: string }> }> } };
+    const j = await jsonOrExplain<{ status: string; message?: string[]; Results?: { series: Array<{ seriesID: string; data: Array<{ year: string; period: string; value: string }> }> } }>(r, `BLS ${start}`);
     if (j.status !== 'REQUEST_SUCCEEDED' || !j.Results) throw new Error(`BLS: ${j.status} ${j.message?.join('; ')}`);
     for (const s of j.Results.series) merged.get(s.seriesID)!.push(...s.data);
     log('bls', start, 'ok');
@@ -83,7 +99,7 @@ export async function fetchHud(dir: string, token?: string): Promise<void> {
     for (const st of Object.values(STATE_ABBR)) {
       const r = await get(`https://www.huduser.gov/hudapi/public/fmr/statedata/${st}?year=${fy}`, { headers: { authorization: `Bearer ${token}` } });
       if (!r.ok) continue;
-      const j = (await r.json()) as { data?: { counties?: Array<Record<string, string | number>> } };
+      const j = await jsonOrExplain<{ data?: { counties?: Array<Record<string, string | number>> } }>(r, `HUD ${st} FY${fy}`).catch(e => { log('hud', String(e).slice(0, 200)); return {} as { data?: { counties?: Array<Record<string, string | number>> } }; });
       for (const c of j.data?.counties ?? []) {
         rows.push([fy, q(String(c.fips_code)), q(String(c.county_name ?? c.town_name ?? '')), c['Efficiency'], c['One-Bedroom'], c['Two-Bedroom'], c['Three-Bedroom'], c['Four-Bedroom']].join(','));
       }
