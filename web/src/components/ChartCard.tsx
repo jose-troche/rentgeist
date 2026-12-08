@@ -78,8 +78,10 @@ export function ChartCard({ title, subtitle, sql, result, loading, error, option
           <pre className="m-0 whitespace-pre-wrap" style={{ fontFamily: 'ui-monospace, monospace' }}>{sql.trim()}</pre>
           {result && (
             <p className="m-0 mt-2 ink-2 tabular" data-bytes-fetched={result.io.fetched} data-bytes-total={result.io.total}>
-              {result.rows.length.toLocaleString()} rows · {result.elapsedMs.toFixed(0)} ms · fetched {fmtBytes(result.io.fetched)} of{' '}
-              {fmtBytes(result.io.total)} ({result.io.total ? ((100 * result.io.fetched) / result.io.total).toFixed(1) : '0'}%) in {result.io.requests} range requests
+              {result.rows.length.toLocaleString()} rows · {result.elapsedMs.toFixed(0)} ms ·{' '}
+              {result.io.fetched === 0
+                ? `all reads served from DuckDB's cache (${fmtBytes(result.io.total)} of Parquet behind these tables)`
+                : `fetched ${fmtBytes(result.io.fetched)} of ${fmtBytes(result.io.total)} (${result.io.total ? ((100 * result.io.fetched) / result.io.total).toFixed(1) : '0'}%) in ${result.io.requests} range requests`}
             </p>
           )}
         </div>

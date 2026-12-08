@@ -102,7 +102,8 @@ export function Lab() {
           <button className="btn" onClick={() => void exportParquet()} disabled={!result}>Export Parquet</button>
           {result && (
             <span className="text-sm ink-2 tabular ml-auto" data-testid="lab-stats" data-bytes-fetched={result.io.fetched} data-bytes-total={result.io.total}>
-              {result.rows.length.toLocaleString()} rows · {result.elapsedMs.toFixed(0)} ms · fetched {fmtBytes(result.io.fetched)} of {fmtBytes(result.io.total)}
+              {result.rows.length.toLocaleString()} rows · {result.elapsedMs.toFixed(0)} ms ·{' '}
+              {result.io.fetched === 0 ? `served from cache (of ${fmtBytes(result.io.total)})` : `fetched ${fmtBytes(result.io.fetched)} of ${fmtBytes(result.io.total)}`}
             </span>
           )}
         </div>
