@@ -3,6 +3,8 @@ import { EditorView, keymap, placeholder } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
 import { basicSetup } from 'codemirror';
 import { sql, PostgreSQL } from '@codemirror/lang-sql';
+import { syntaxHighlighting } from '@codemirror/language';
+import { oneDarkHighlightStyle } from '@codemirror/theme-one-dark';
 import { useApp } from '../state/app';
 
 interface Props { value: string; onChange: (v: string) => void; onRun: () => void }
@@ -29,6 +31,7 @@ export function SqlEditor({ value, onChange, onRun }: Props) {
         extensions: [
           keymap.of([{ key: 'Mod-Enter', run: () => { runRef.current(); return true; } }]),
           basicSetup,
+          mode === 'dark' ? syntaxHighlighting(oneDarkHighlightStyle) : [],
           sql({ dialect: PostgreSQL, schema, upperCaseKeywords: true }),
           placeholder('SELECT … FROM rent_county_monthly'),
           EditorView.theme(
