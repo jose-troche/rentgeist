@@ -40,8 +40,9 @@ export async function fetchZillow(dir: string, fromDir?: string): Promise<{ coun
     }
     const r = await get(urls[k]);
     if (!r.ok) throw new Error(`Zillow ${k} CSV returned ${r.status}. Update pipeline/sources/zillow-urls.json by hand (ZC7).`);
-    writeFileSync(out[k], Buffer.from(await r.arrayBuffer()));
-    log('zillow', k, 'ok');
+    const buf = Buffer.from(await r.arrayBuffer());
+    writeFileSync(out[k], buf);
+    log('zillow', k, `${(buf.length / 1e6).toFixed(1)} MB`, buf.subarray(0, 160).toString().split('\n')[0].slice(0, 160));
   }
   return out;
 }
@@ -78,7 +79,7 @@ export async function fetchBls(dir: string, firstYear: number, key?: string): Pr
     const j = await jsonOrExplain<{ status: string; message?: string[]; Results?: { series: Array<{ seriesID: string; data: Array<{ year: string; period: string; value: string }> }> } }>(r, `BLS ${start}`);
     if (j.status !== 'REQUEST_SUCCEEDED' || !j.Results) throw new Error(`BLS: ${j.status} ${j.message?.join('; ')}`);
     for (const s of j.Results.series) merged.get(s.seriesID)!.push(...s.data);
-    log('bls', start, 'ok');
+    log('bls', start, j.Results.series.map(x => `${x.seriesID}:${x.data.length}`).join(' '));
   }
   writeFileSync(join(dir, 'bls_cpi.json'), JSON.stringify({ status: 'REQUEST_SUCCEEDED', Results: { series: [...merged].map(([seriesID, data]) => ({ seriesID, data })) } }));
 }

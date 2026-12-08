@@ -28,10 +28,11 @@ export async function runPipeline(o: PipelineOptions): Promise<Manifest> {
     writeFixtureRaw(o.raw);
     if (o.zillow) zillow = { county: join(o.raw, 'County_zori_SYNTHETIC.csv'), metro: join(o.raw, 'Metro_zori_SYNTHETIC.csv'), zip: join(o.raw, 'Zip_zori_SYNTHETIC.csv') };
   } else {
-    await fetchAcs(o.raw, 2015, process.env.CENSUS_API_KEY);
+    if (o.zillow) zillow = await fetchZillow(o.raw, o.zillowFrom);
     await fetchBls(o.raw, 2014, process.env.BLS_API_KEY);
     await fetchHud(o.raw, process.env.HUD_API_TOKEN);
-    if (o.zillow) zillow = await fetchZillow(o.raw, o.zillowFrom);
+    if (!process.env.CENSUS_API_KEY) throw new Error('CENSUS_API_KEY is required: the Census API now rejects keyless requests. Get a free key at https://api.census.gov/data/key_signup.html');
+    await fetchAcs(o.raw, 2015, process.env.CENSUS_API_KEY);
   }
   const raw: RawPaths = { zillow, acsCsv: normalizeAcs(o.raw), cpiCsv: normalizeBls(o.raw), hudCsv: join(o.raw, 'hud_fmr.csv') };
 
