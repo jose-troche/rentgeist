@@ -15,7 +15,11 @@ export interface Turn {
   usedZillow: boolean;
   status: 'running' | 'done' | 'error' | 'quota' | 'limit';
   error?: string;
+  /** What the agent is doing right now (shown as live progress). */
+  phase?: { label: string; since: number };
 }
+
+export const MODEL_TIMEOUT_MS = 90_000;
 
 interface ChatState {
   turns: Turn[];
@@ -62,50 +66,63 @@ export const useChat = create<ChatState>((set, get) => ({
       return token;
     };
 
-    const callModel = async (retry = true): Promise<{ content: Block[]; stop: string }> => {
+    const callModel = async (step: number, retry = true): Promise<{ content: Block[]; stop: string }> => {
       const token = await session();
-      const r = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
-        body: JSON.stringify({ messages: msgs, context }),
-      });
-      if (r.status === 401 && retry) { await session(true); return callModel(false); }
-      if (!r.ok || !r.body) throw new HttpError(r.status, (await r.json().catch(() => ({}))) as Record<string, unknown>);
-      let streamed = '';
-      return readMessageStream(r.body, t => { streamed += t; update({ answer: streamed }); });
+      update({ phase: { label: step === 0 ? 'Waiting for the model' : `Waiting for the model (step ${step + 1})`, since: Date.now() } });
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), MODEL_TIMEOUT_MS);
+      try {
+        const r = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+          body: JSON.stringify({ messages: msgs, context }),
+          signal: ctrl.signal,
+        });
+        if (r.status === 401 && retry) { clearTimeout(timer); await session(true); return callModel(step, false); }
+        if (!r.ok || !r.body) throw new HttpError(r.status, (await r.json().catch(() => ({}))) as Record<string, unknown>);
+        let streamed = '';
+        return await readMessageStream(r.body, t => { streamed += t; update({ answer: streamed }); });
+      } catch (e) {
+        if (ctrl.signal.aborted) throw new Error(`The model did not answer within ${MODEL_TIMEOUT_MS / 1000} seconds. Please try again.`);
+        throw e;
+      } finally {
+        clearTimeout(timer);
+      }
     };
 
     try {
       const { conn } = await getEngine();
       let finished = false;
       for (let step = 0; step < MAX_TOOL_STEPS; step++) {
-        const res = await callModel();
+        const res = await callModel(step);
         msgs = [...msgs, { role: 'assistant', content: res.content }];
         const text = res.content.filter((b): b is Extract<Block, { type: 'text' }> => b.type === 'text').map(b => b.text).join('\n').trim();
         const calls = res.content.filter((b): b is Extract<Block, { type: 'tool_use' }> => b.type === 'tool_use');
         if (!calls.length) {
-          update({ answer: text, status: 'done' });
+          update({ answer: text, status: 'done', phase: undefined });
           finished = true;
           break;
         }
         update({ answer: text });
         const results: Block[] = [];
         for (const call of calls) {
+          const label = call.name === 'run_sql' ? `Running query: ${String(call.input.purpose ?? 'SQL')}` : call.name === 'render_chart' ? 'Rendering the chart' : `Describing ${String(call.input.name ?? 'table')}`;
+          update({ phase: { label, since: Date.now() } });
           const out = await runTool(conn, call.name, call.input, addStep, chart => update({ chart }), z => z && update({ usedZillow: true }));
           results.push({ type: 'tool_result', tool_use_id: call.id, content: truncate(out.content), is_error: out.isError || undefined });
         }
         msgs = [...msgs, { role: 'user', content: results }];
       }
-      if (!finished) update({ status: 'limit', answer: get().turns.at(-1)?.answer || `Stopped after ${MAX_TOOL_STEPS} steps without a final answer.` });
+      if (!finished) update({ phase: undefined, status: 'limit', answer: get().turns.at(-1)?.answer || `Stopped after ${MAX_TOOL_STEPS} steps without a final answer.` });
       set({ history: msgs });
     } catch (e) {
       if (e instanceof HttpError && e.status === 429) {
         const reason = e.body.reason === 'session' ? 'You have reached the hourly question limit.' : 'Ask Rentgeist is resting until 00:00 UTC.';
-        update({ status: 'quota', error: `${reason} Everything else keeps working.` });
+        update({ phase: undefined, status: 'quota', error: `${reason} Everything else keeps working.` });
       } else if (e instanceof HttpError && e.status === 403) {
-        update({ status: 'error', error: 'Please complete the human check, then ask again.' });
+        update({ phase: undefined, status: 'error', error: 'Please complete the human check, then ask again.' });
       } else {
-        update({ status: 'error', error: e instanceof HttpError ? `The model is unavailable (${e.status}).` : cleanError(e) });
+        update({ phase: undefined, status: 'error', error: e instanceof HttpError ? `The model is unavailable (${e.status}).` : cleanError(e) });
       }
     } finally {
       set({ busy: false });

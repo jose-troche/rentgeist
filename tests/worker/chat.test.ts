@@ -79,3 +79,26 @@ describe('QuotaCounter @FR-Q7', () => {
     });
   });
 });
+
+describe('Workers AI output normalization', () => {
+  it('reads OpenAI-style tool calls', async () => {
+    const { toBlocks } = await import('../../worker/chat');
+    const b = toBlocks({ choices: [{ message: { content: null, tool_calls: [{ id: 'c1', function: { name: 'run_sql', arguments: '{"sql":"SELECT 1","purpose":"p"}' } }] } }] });
+    expect(b).toEqual([{ type: 'tool_use', id: 'c1', name: 'run_sql', input: { sql: 'SELECT 1', purpose: 'p' } }]);
+  });
+  it('reads legacy {response, tool_calls}', async () => {
+    const { toBlocks } = await import('../../worker/chat');
+    const b = toBlocks({ response: 'ok', tool_calls: [{ name: 'describe_table', arguments: { name: 'dim_county' } }] });
+    expect(b[0]).toEqual({ type: 'text', text: 'ok' });
+    expect(b[1]).toMatchObject({ type: 'tool_use', name: 'describe_table', input: { name: 'dim_county' } });
+  });
+  it('turns SQL written in a ```sql block into a run_sql call', async () => {
+    const { toBlocks } = await import('../../worker/chat');
+    const b = toBlocks({ response: 'First, the metros.\n\n```sql\nSELECT 1\n```\n\nThen:\n```sql\nSELECT 2 AS x\n```' });
+    expect(b.at(-1)).toMatchObject({ type: 'tool_use', name: 'run_sql', input: { sql: 'SELECT 2 AS x' } });
+  });
+  it('plain text stays a final answer', async () => {
+    const { toBlocks } = await import('../../worker/chat');
+    expect(toBlocks({ response: 'Done.' })).toEqual([{ type: 'text', text: 'Done.' }]);
+  });
+});

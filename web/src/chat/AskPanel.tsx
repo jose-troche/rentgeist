@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { useApp } from '../state/app';
 import { useChat, type Turn } from './agent';
@@ -58,12 +58,27 @@ function TurnView({ t }: { t: Turn }) {
         )
       )}
       {t.answer && <div className="text-sm leading-relaxed whitespace-pre-wrap" data-testid="answer-text">{t.answer}</div>}
-      {t.status === 'running' && <div className="text-xs ink-2 animate-pulse">Thinking and querying…</div>}
+      {t.status === 'running' && <Progress phase={t.phase} />}
       {t.error && <div className="card p-3 text-sm" role="alert" data-testid="answer-error">{t.error}</div>}
       {t.status === 'limit' && <div className="text-xs ink-2" data-testid="step-limit">Stopped after the maximum number of steps.</div>}
       {t.status !== 'running' && t.usedZillow && (
         <p className="text-xs ink-2 m-0" data-testid="answer-source">Source: {CITATIONS.zillow}</p>
       )}
+    </div>
+  );
+}
+
+function Progress({ phase }: { phase?: Turn['phase'] }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => tick(n => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  const secs = phase ? Math.floor((Date.now() - phase.since) / 1000) : 0;
+  return (
+    <div className="text-xs ink-2 flex items-center gap-2" role="status" aria-live="polite" data-testid="ask-progress">
+      <span className="inline-block w-2 h-2 rounded-full animate-pulse" style={{ background: 'var(--accent)' }} aria-hidden />
+      {phase ? `${phase.label}… ${secs}s` : 'Starting…'}
     </div>
   );
 }

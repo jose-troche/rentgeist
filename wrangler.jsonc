@@ -19,7 +19,7 @@
   "vars": {
     "CHAT_PROVIDER": "auto",
     "CHAT_MODEL": "claude-sonnet-5-5",
-    "WORKERS_AI_MODEL": "@cf/meta/llama-4-scout-17b-16e-instruct",
+    "WORKERS_AI_MODEL": "@cf/zai-org/glm-4.7-flash",
     "DAILY_LLM_CALL_BUDGET": "300",
     "SESSION_CALLS_PER_HOUR": "30",
     "ZILLOW_ENABLED": "true",

@@ -58,7 +58,7 @@ export function mockReply(messages: Msg[], header: string | null): Response {
 
 export function toSSE(blocks: Block[]): string {
   const ev = (event: string, data: unknown) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  let out = ev('message_start', { type: 'message_start', message: { id: 'msg_mock', role: 'assistant', content: [], model: 'mock' } });
+  let out = ev('message_start', { type: 'message_start', message: { id: 'msg_local', role: 'assistant', content: [] } });
   blocks.forEach((b, index) => {
     if (b.type === 'text') {
       out += ev('content_block_start', { type: 'content_block_start', index, content_block: { type: 'text', text: '' } });

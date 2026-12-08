@@ -113,23 +113,48 @@ async function workersAi(env: Env, system: string, messages: Msg[]): Promise<Res
   }
   const tools = TOOLS.map(t => ({ type: 'function', function: { name: t.name, description: t.description, parameters: t.input_schema } }));
   try {
-    const out = (await env.AI.run(env.WORKERS_AI_MODEL as Parameters<Ai['run']>[0], { messages: oa, tools, max_tokens: 2048 } as never)) as {
-      response?: string | null;
-      tool_calls?: Array<{ id?: string; name?: string; arguments?: unknown; function?: { name: string; arguments: unknown } }>;
-    };
-    const blocks: Parameters<typeof toSSE>[0] = [];
-    if (out.response) blocks.push({ type: 'text', text: out.response });
-    (out.tool_calls ?? []).forEach((c, i) => {
-      const name = c.function?.name ?? c.name ?? '';
-      const rawArgs = c.function?.arguments ?? c.arguments ?? {};
-      const input = typeof rawArgs === 'string' ? safeJson(rawArgs) : rawArgs;
-      blocks.push({ type: 'tool_use', id: c.id ?? `call_${Date.now()}_${i}`, name, input });
-    });
-    if (!blocks.length) blocks.push({ type: 'text', text: 'Sorry, I could not produce an answer.' });
-    return new Response(toSSE(blocks), { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
+    const out = (await env.AI.run(env.WORKERS_AI_MODEL as Parameters<Ai['run']>[0], { messages: oa, tools, max_tokens: 2048 } as never)) as WorkersAiOutput;
+    return new Response(toSSE(toBlocks(out)), { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
   } catch (e) {
     return json({ error: 'upstream', detail: String(e).slice(0, 300) }, 502);
   }
+}
+
+type RawCall = { id?: string; name?: string; arguments?: unknown; function?: { name: string; arguments: unknown } };
+interface WorkersAiOutput {
+  response?: unknown;
+  tool_calls?: RawCall[];
+  choices?: Array<{ message?: { content?: string | null; tool_calls?: RawCall[] } }>;
+}
+
+/**
+ * Normalizes both Workers AI output shapes (legacy {response, tool_calls} and OpenAI-style {choices}) into
+ * Anthropic-style blocks. Safety net for weaker models: SQL written in a ```sql block instead of a tool call
+ * is turned into a run_sql call, so the agent loop keeps going.
+ */
+export function toBlocks(out: WorkersAiOutput): Parameters<typeof toSSE>[0] {
+  const msg = out.choices?.[0]?.message;
+  const text = typeof msg?.content === 'string' ? msg.content : typeof out.response === 'string' ? out.response : '';
+  const calls = msg?.tool_calls ?? out.tool_calls ?? [];
+  const blocks: Parameters<typeof toSSE>[0] = [];
+  calls.forEach((c, i) => {
+    const name = c.function?.name ?? c.name ?? '';
+    const rawArgs = c.function?.arguments ?? c.arguments ?? {};
+    const input = typeof rawArgs === 'string' ? safeJson(rawArgs) : rawArgs;
+    blocks.push({ type: 'tool_use', id: c.id || `call_${Date.now()}_${i}`, name, input });
+  });
+  if (!blocks.length) {
+    const sqls = [...text.matchAll(/```sql\s*([\s\S]*?)```/gi)].map(m => m[1].trim()).filter(Boolean);
+    if (sqls.length) {
+      const intro = text.slice(0, text.search(/```sql/i)).trim().split('\n').slice(0, 3).join(' ').slice(0, 300);
+      if (intro) blocks.push({ type: 'text', text: intro });
+      blocks.push({ type: 'tool_use', id: `call_sql_${Date.now()}`, name: 'run_sql', input: { sql: sqls[sqls.length - 1], purpose: 'Query written by the model' } });
+      return blocks;
+    }
+  }
+  if (text) blocks.unshift({ type: 'text', text });
+  if (!blocks.length) blocks.push({ type: 'text', text: 'Sorry, I could not produce an answer.' });
+  return blocks;
 }
 
 function safeJson(s: string): unknown {
