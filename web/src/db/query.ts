@@ -1,5 +1,4 @@
-import * as arrow from 'apache-arrow';
-import { getEngine } from './engine';
+import type * as arrowT from 'apache-arrow';
 import { ioLog } from './io';
 import type { Manifest, Catalog } from '../../../shared/catalog';
 
@@ -30,18 +29,25 @@ export function touchesZillow(sql: string): boolean {
   return referencedTables(sql).some(t => z.has(t));
 }
 
-function toPlain(v: unknown, type: arrow.DataType): unknown {
+// Arrow Type ids (apache-arrow enum): Date = 8, Timestamp = 10. Avoids a static import of Arrow in the main bundle.
+const ARROW_DATE = 8;
+const ARROW_TIMESTAMP = 10;
+const loadArrow = () => import('apache-arrow');
+const loadEngine = () => import('./engine').then(m => m.getEngine());
+
+function toPlain(v: unknown, type: arrowT.DataType): unknown {
   if (v === null || v === undefined) return null;
   if (v instanceof Date) return v.toISOString().slice(0, 10);
   if (typeof v === 'bigint') return Number(v);
-  if (arrow.DataType.isDate(type) && typeof v === 'number') return new Date(v).toISOString().slice(0, 10);
-  if (arrow.DataType.isTimestamp(type) && typeof v === 'number') return new Date(v).toISOString().slice(0, 19).replace('T', ' ');
-  if (v instanceof arrow.Vector) return Array.from(v.toArray() as ArrayLike<unknown>).map(x => (typeof x === 'bigint' ? Number(x) : x));
+  if (type.typeId === ARROW_DATE && typeof v === 'number') return new Date(v).toISOString().slice(0, 10);
+  if (type.typeId === ARROW_TIMESTAMP && typeof v === 'number') return new Date(v).toISOString().slice(0, 19).replace('T', ' ');
+  if (typeof v === 'object' && typeof (v as { toArray?: unknown }).toArray === 'function' && !ArrayBuffer.isView(v))
+    return Array.from((v as { toArray: () => ArrayLike<unknown> }).toArray()).map(x => (typeof x === 'bigint' ? Number(x) : x));
   if (ArrayBuffer.isView(v)) return Array.from(v as unknown as ArrayLike<number>);
   return v;
 }
 
-export function tableToRows(t: arrow.Table): { columns: Column[]; rows: Array<Record<string, unknown>> } {
+export function tableToRows(t: arrowT.Table): { columns: Column[]; rows: Array<Record<string, unknown>> } {
   const fields = t.schema.fields;
   const columns = fields.map(f => ({ name: f.name, type: String(f.type) }));
   const rows: Array<Record<string, unknown>> = [];
@@ -66,7 +72,7 @@ export function runQuery(sql: string, opts: { timeoutMs?: number; cache?: boolea
   const useCache = opts.cache !== false;
   if (useCache && cache.has(sql)) return Promise.resolve(cache.get(sql)!);
   const job = chain.then(async () => {
-    const { conn } = await getEngine();
+    const [{ conn }, arrow] = await Promise.all([loadEngine(), loadArrow()]);
     const start = ioLog.length;
     const t0 = performance.now();
     let timedOut = false;
@@ -74,10 +80,10 @@ export function runQuery(sql: string, opts: { timeoutMs?: number; cache?: boolea
       timedOut = true;
       void conn.cancelSent();
     }, opts.timeoutMs ?? 15_000);
-    let table: arrow.Table;
+    let table: arrowT.Table;
     try {
       const reader = await conn.send(sql);
-      const batches: arrow.RecordBatch[] = [];
+      const batches: arrowT.RecordBatch[] = [];
       for await (const b of reader) batches.push(b);
       table = batches.length ? new arrow.Table(batches) : new arrow.Table(reader.schema ?? new arrow.Schema([]));
     } catch (e) {
@@ -102,7 +108,7 @@ export function runQuery(sql: string, opts: { timeoutMs?: number; cache?: boolea
 }
 
 export function cancelRunning(): void {
-  void getEngine().then(e => e.conn.cancelSent());
+  void loadEngine().then(e => e.conn.cancelSent());
 }
 
 export function cleanError(e: unknown): string {

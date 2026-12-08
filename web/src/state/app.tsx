@@ -1,8 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Catalog, Manifest } from '../../../shared/catalog';
 import type { Mode } from '../charts/theme';
-import { getEngine } from '../db/engine';
-import { createViews } from '../db/views';
 import { setDataContext } from '../db/query';
 
 export interface Pulse {
@@ -100,6 +98,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setPulse(pul);
         setDataContext(man, cat);
         try {
+          const [{ getEngine }, { createViews }] = await Promise.all([import('../db/engine'), import('../db/views')]);
           const e = await getEngine();
           await createViews(e.conn, man, zOn);
           if (!cancelled) setEngine({ state: 'ready', version: e.version });
