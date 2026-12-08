@@ -41,7 +41,7 @@ test('@mobile @core tapping a gallery card brings its chart into view', async ({
   await card.scrollIntoViewIfNeeded();
   await card.click();
   await expect(card).toHaveAttribute('aria-pressed', 'true');
-  const target = page.getByTestId('lab-chart').or(page.getByTestId('lab-results')).first();
-  await expect(target).toBeInViewport({ ratio: 0.2 });
+  // arg_max returns a date + numbers, so a line chart is suggested; the page scrolls to it.
+  await expect(page.getByTestId('lab-chart')).toBeInViewport({ ratio: 0.2 });
   await expect(card).not.toBeInViewport();
 });
