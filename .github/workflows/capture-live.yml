@@ -1,0 +1,24 @@
+# Manual: captures images and facts from the live site and pushes them to the ci-artifacts branch.
+name: capture-live
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: BASE_URL=https://rentgeist.troche.workers.dev pnpm exec playwright test --config tests/capture/playwright.capture.config.ts
+      - name: Push to ci-artifacts
+        run: |
+          mkdir -p /tmp/cap && cp capture/* /tmp/cap/
+          git config user.name "rentgeist-ci" && git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan cap-tmp && git rm -rfq . && rm -rf ./*
+          cp /tmp/cap/* . && git add -A && git commit -qm "live capture ${GITHUB_SHA}"
+          git push -f origin HEAD:ci-artifacts
