@@ -39,12 +39,10 @@ The heatmap tells the regional story at a glance. San Francisco went from middle
 
 Four public sources, refreshed automatically:
 
-| Source | What it tells us | How often it updates |
-|---|---|---|
-| Zillow Observed Rent Index (ZORI) | Typical market rent by metro, county and ZIP code | Monthly |
-| U.S. Bureau of Labor Statistics, Consumer Price Index | Inflation, so rents can be compared in "real" terms | Monthly |
-| U.S. Census Bureau, American Community Survey | Household incomes, renter counts, rent burden | Yearly |
-| U.S. Department of Housing and Urban Development (HUD) | Fair Market Rents by county | Yearly (each October) |
+- **Zillow Observed Rent Index (ZORI):** typical market rent by metro, county and ZIP code. Updated monthly.
+- **U.S. Bureau of Labor Statistics, Consumer Price Index:** inflation, so rents can be compared in "real" terms. Updated monthly.
+- **U.S. Census Bureau, American Community Survey:** household incomes, renter counts and rent burden. Updated yearly.
+- **U.S. Department of Housing and Urban Development (HUD):** Fair Market Rents by county. Updated yearly, each October.
 
 Together that's about 680,000 rows of data: nearly half a million ZIP-code months, 97,000 county months, more than 750 metro areas and 3,231 counties. Compressed, all of it fits in **about 2 MB**, smaller than a single photo from your phone.
 
