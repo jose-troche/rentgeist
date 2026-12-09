@@ -1,0 +1,360 @@
+{
+ "snapshot": "2026-11-18",
+ "tables": [
+  {
+   "name": "acs_county",
+   "description": "ACS 5-year county estimates by vintage. Join as-known-at with ASOF on release_date.",
+   "source": "census",
+   "citation": "Demographics: U.S. Census Bureau, American Community Survey 5-year estimates.",
+   "rowCount": 360,
+   "columns": [
+    {
+     "name": "county_fips",
+     "type": "VARCHAR",
+     "description": "County FIPS"
+    },
+    {
+     "name": "acs_year",
+     "type": "INTEGER",
+     "description": "ACS 5-year vintage (end year)"
+    },
+    {
+     "name": "release_date",
+     "type": "DATE",
+     "description": "Approximate public release date of the vintage"
+    },
+    {
+     "name": "median_gross_rent",
+     "type": "INTEGER",
+     "description": "Median gross rent, dollars"
+    },
+    {
+     "name": "total_hh",
+     "type": "INTEGER",
+     "description": "Occupied housing units"
+    },
+    {
+     "name": "renter_hh",
+     "type": "INTEGER",
+     "description": "Renter-occupied housing units"
+    },
+    {
+     "name": "median_hh_income",
+     "type": "INTEGER",
+     "description": "Median household income, dollars"
+    },
+    {
+     "name": "pct_rent_burdened",
+     "type": "DOUBLE",
+     "description": "Share of renter households paying 30%+ of income (fraction)"
+    }
+   ]
+  },
+  {
+   "name": "dim_county",
+   "description": "One row per county: names and state.",
+   "source": "census",
+   "citation": "Demographics: U.S. Census Bureau, American Community Survey 5-year estimates.",
+   "rowCount": 60,
+   "columns": [
+    {
+     "name": "county_fips",
+     "type": "VARCHAR",
+     "description": "5-character county FIPS code (key)"
+    },
+    {
+     "name": "county_name",
+     "type": "VARCHAR",
+     "description": "County name"
+    },
+    {
+     "name": "state_abbr",
+     "type": "VARCHAR",
+     "description": "USPS state code"
+    },
+    {
+     "name": "state_name",
+     "type": "VARCHAR",
+     "description": "State name"
+    }
+   ]
+  },
+  {
+   "name": "fmr_county",
+   "description": "HUD Fair Market Rents by county and fiscal year. Effective Oct 1 of the prior calendar year.",
+   "source": "hud",
+   "citation": "Fair Market Rents: U.S. Department of Housing and Urban Development (HUD).",
+   "rowCount": 300,
+   "columns": [
+    {
+     "name": "county_fips",
+     "type": "VARCHAR",
+     "description": "County FIPS"
+    },
+    {
+     "name": "fiscal_year",
+     "type": "INTEGER",
+     "description": "HUD fiscal year"
+    },
+    {
+     "name": "effective_date",
+     "type": "DATE",
+     "description": "Date the FMR takes effect"
+    },
+    {
+     "name": "fmr_0br",
+     "type": "INTEGER",
+     "description": "FMR, efficiency"
+    },
+    {
+     "name": "fmr_1br",
+     "type": "INTEGER",
+     "description": "FMR, 1 bedroom"
+    },
+    {
+     "name": "fmr_2br",
+     "type": "INTEGER",
+     "description": "FMR, 2 bedrooms"
+    },
+    {
+     "name": "fmr_3br",
+     "type": "INTEGER",
+     "description": "FMR, 3 bedrooms"
+    },
+    {
+     "name": "fmr_4br",
+     "type": "INTEGER",
+     "description": "FMR, 4 bedrooms"
+    }
+   ]
+  },
+  {
+   "name": "cpi_monthly",
+   "description": "CPI-U (not seasonally adjusted), U.S. city average, with approximate release dates for as-known-at joins.",
+   "source": "bls",
+   "citation": "Inflation: U.S. Bureau of Labor Statistics, CPI-U.",
+   "rowCount": 94,
+   "columns": [
+    {
+     "name": "ref_month",
+     "type": "DATE",
+     "description": "Reference month (first day)"
+    },
+    {
+     "name": "release_date",
+     "type": "DATE",
+     "description": "Approximate BLS release date"
+    },
+    {
+     "name": "cpi_all",
+     "type": "DOUBLE",
+     "description": "CPI-U all items (1982-84=100)"
+    },
+    {
+     "name": "cpi_rent",
+     "type": "DOUBLE",
+     "description": "CPI-U rent of primary residence"
+    },
+    {
+     "name": "imputed",
+     "type": "BOOLEAN",
+     "description": "True for months BLS did not publish (filled by interpolation)"
+    }
+   ]
+  },
+  {
+   "name": "rent_county_monthly",
+   "description": "Typical observed market rent by county and month (ZORI), with year-over-year change.",
+   "source": "zillow",
+   "citation": "Rent index: Zillow Observed Rent Index (ZORI). Data Provided by Zillow Group.",
+   "rowCount": 2340,
+   "columns": [
+    {
+     "name": "county_fips",
+     "type": "VARCHAR",
+     "description": "County FIPS"
+    },
+    {
+     "name": "month",
+     "type": "DATE",
+     "description": "Month (first day)"
+    },
+    {
+     "name": "zori",
+     "type": "INTEGER",
+     "description": "Observed rent index, dollars (rounded)"
+    },
+    {
+     "name": "yoy",
+     "type": "DOUBLE",
+     "description": "Year-over-year change (fraction)"
+    }
+   ]
+  },
+  {
+   "name": "dim_metro",
+   "description": "Metro areas as defined in the rent index. size_rank 1 = largest.",
+   "source": "zillow",
+   "citation": "Rent index: Zillow Observed Rent Index (ZORI). Data Provided by Zillow Group.",
+   "rowCount": 6,
+   "columns": [
+    {
+     "name": "metro_id",
+     "type": "INTEGER",
+     "description": "Metro id (key)"
+    },
+    {
+     "name": "metro_name",
+     "type": "VARCHAR",
+     "description": "Metro name"
+    },
+    {
+     "name": "size_rank",
+     "type": "INTEGER",
+     "description": "Population rank (0 = national)"
+    },
+    {
+     "name": "is_national",
+     "type": "BOOLEAN",
+     "description": "True for the United States row"
+    }
+   ]
+  },
+  {
+   "name": "rent_metro_monthly",
+   "description": "ZORI by metro and month. metro_id 102001 is the United States.",
+   "source": "zillow",
+   "citation": "Rent index: Zillow Observed Rent Index (ZORI). Data Provided by Zillow Group.",
+   "rowCount": 240,
+   "columns": [
+    {
+     "name": "metro_id",
+     "type": "INTEGER",
+     "description": "Metro id (see dim_metro)"
+    },
+    {
+     "name": "month",
+     "type": "DATE",
+     "description": "Month (first day)"
+    },
+    {
+     "name": "zori",
+     "type": "INTEGER",
+     "description": "Observed rent index, dollars (rounded)"
+    },
+    {
+     "name": "yoy",
+     "type": "DOUBLE",
+     "description": "Year-over-year change (fraction)"
+    }
+   ]
+  },
+  {
+   "name": "county_metro",
+   "description": "County to metro membership.",
+   "source": "zillow",
+   "citation": "Rent index: Zillow Observed Rent Index (ZORI). Data Provided by Zillow Group.",
+   "rowCount": 32,
+   "columns": [
+    {
+     "name": "county_fips",
+     "type": "VARCHAR",
+     "description": "County FIPS"
+    },
+    {
+     "name": "metro_id",
+     "type": "INTEGER",
+     "description": "Metro id"
+    }
+   ]
+  },
+  {
+   "name": "rent_zip_monthly",
+   "description": "ZORI by ZIP code and month. Hive-partitioned by state_abbr: filter on state_abbr to prune files.",
+   "source": "zillow",
+   "citation": "Rent index: Zillow Observed Rent Index (ZORI). Data Provided by Zillow Group.",
+   "rowCount": 2880,
+   "columns": [
+    {
+     "name": "zip",
+     "type": "VARCHAR",
+     "description": "ZIP code"
+    },
+    {
+     "name": "county_fips",
+     "type": "VARCHAR",
+     "description": "County FIPS (may be NULL)"
+    },
+    {
+     "name": "state_abbr",
+     "type": "VARCHAR",
+     "description": "USPS state code (partition key)"
+    },
+    {
+     "name": "month",
+     "type": "DATE",
+     "description": "Month (first day)"
+    },
+    {
+     "name": "zori",
+     "type": "INTEGER",
+     "description": "Observed rent index, dollars (rounded)"
+    }
+   ]
+  },
+  {
+   "name": "county_features",
+   "description": "Latest-month county metrics and a z-scored 6-value feature vector for comp sets (cast to FLOAT[6] for array_distance).",
+   "source": "zillow",
+   "citation": "Rent index: Zillow Observed Rent Index (ZORI). Data Provided by Zillow Group.",
+   "rowCount": 59,
+   "columns": [
+    {
+     "name": "county_fips",
+     "type": "VARCHAR",
+     "description": "County FIPS"
+    },
+    {
+     "name": "month",
+     "type": "DATE",
+     "description": "Month"
+    },
+    {
+     "name": "zori",
+     "type": "INTEGER",
+     "description": "Rent index, dollars"
+    },
+    {
+     "name": "yoy",
+     "type": "DOUBLE",
+     "description": "Year-over-year change"
+    },
+    {
+     "name": "cagr3",
+     "type": "DOUBLE",
+     "description": "3-year compound annual growth"
+    },
+    {
+     "name": "rent_to_income",
+     "type": "DOUBLE",
+     "description": "Annual rent / median household income"
+    },
+    {
+     "name": "renter_share",
+     "type": "DOUBLE",
+     "description": "Renter share of households"
+    },
+    {
+     "name": "pct_rent_burdened",
+     "type": "DOUBLE",
+     "description": "Share of renters paying 30%+ of income"
+    },
+    {
+     "name": "features",
+     "type": "FLOAT[6]",
+     "description": "z-scored [log rent, yoy, cagr3, rent_to_income, renter_share, rent burden]"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,69 @@
+{
+ "snapshot": "2026-11-18",
+ "createdAt": "2026-12-09T12:09:41.528Z",
+ "fixture": true,
+ "zillowEnabled": true,
+ "engine": {
+  "duckdb": "v1.5.4",
+  "pipeline": "v1.5.6"
+ },
+ "sizes": {
+  "snapshots/2026-11-18/acs_county.parquet": 8166,
+  "snapshots/2026-11-18/catalog.json": 8782,
+  "snapshots/2026-11-18/cpi_monthly.parquet": 2558,
+  "snapshots/2026-11-18/dim_county.parquet": 1698,
+  "snapshots/2026-11-18/fmr_county.parquet": 5415,
+  "snapshots/2026-11-18/zillow/county_features.parquet": 5400,
+  "snapshots/2026-11-18/zillow/county_metro.parquet": 669,
+  "snapshots/2026-11-18/zillow/dim_metro.parquet": 826,
+  "snapshots/2026-11-18/zillow/pulse.json": 1681,
+  "snapshots/2026-11-18/zillow/rent_county_monthly.parquet": 10816,
+  "snapshots/2026-11-18/zillow/rent_metro_monthly.parquet": 2547,
+  "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=DC/data_0.parquet": 1228,
+  "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=MD/data_0.parquet": 3229,
+  "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=NY/data_0.parquet": 3017,
+  "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=VA/data_0.parquet": 3170
+ },
+ "tables": {
+  "acs_county": [
+   "snapshots/2026-11-18/acs_county.parquet"
+  ],
+  "dim_county": [
+   "snapshots/2026-11-18/dim_county.parquet"
+  ],
+  "fmr_county": [
+   "snapshots/2026-11-18/fmr_county.parquet"
+  ],
+  "cpi_monthly": [
+   "snapshots/2026-11-18/cpi_monthly.parquet"
+  ],
+  "rent_county_monthly": [
+   "snapshots/2026-11-18/zillow/rent_county_monthly.parquet"
+  ],
+  "dim_metro": [
+   "snapshots/2026-11-18/zillow/dim_metro.parquet"
+  ],
+  "rent_metro_monthly": [
+   "snapshots/2026-11-18/zillow/rent_metro_monthly.parquet"
+  ],
+  "county_metro": [
+   "snapshots/2026-11-18/zillow/county_metro.parquet"
+  ],
+  "rent_zip_monthly": [
+   "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=DC/data_0.parquet",
+   "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=MD/data_0.parquet",
+   "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=NY/data_0.parquet",
+   "snapshots/2026-11-18/zillow/rent_zip_monthly/state_abbr=VA/data_0.parquet"
+  ],
+  "county_features": [
+   "snapshots/2026-11-18/zillow/county_features.parquet"
+  ]
+ },
+ "files": {
+  "catalog": "snapshots/2026-11-18/catalog.json",
+  "pulse": "snapshots/2026-11-18/zillow/pulse.json"
+ },
+ "history": [
+  "2026-11-18"
+ ]
+}
