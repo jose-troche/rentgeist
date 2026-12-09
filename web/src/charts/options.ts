@@ -11,8 +11,10 @@ export function axisFormatter(f: Format) {
 }
 
 export function divergingVisualMap(mode: Mode, values: number[], f: Format, opts: Record<string, unknown> = {}) {
-  const max = Math.max(0.0001, ...values.map(v => Math.abs(v)).filter(Number.isFinite));
-  const lim = niceLimit(max);
+  // Scale to the 95th percentile of |value| so one outlier doesn't wash out every other cell; outliers saturate.
+  const abs = values.map(v => Math.abs(v)).filter(Number.isFinite).sort((a, b) => a - b);
+  const p95 = abs.length ? abs[Math.min(abs.length - 1, Math.floor(abs.length * 0.95))] : 0.0001;
+  const lim = niceLimit(Math.max(0.0001, p95));
   return {
     type: 'continuous', min: -lim, max: lim, calculable: true, orient: 'horizontal', left: 'center', bottom: 0, itemWidth: 12, itemHeight: 200,
     inRange: { color: DIVERGING[mode] }, textStyle: { color: CHROME[mode].ink2, fontSize: 11 },
