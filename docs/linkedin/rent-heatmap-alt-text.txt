@@ -1,0 +1,1 @@
+Heatmap of year-over-year rent change in the 25 largest U.S. metros over the last 24 months. Red means rents rose, blue means they fell. San Francisco turns deep red in 2026, while Denver, Phoenix, San Antonio, Tampa and Dallas stay near zero or below. Data Provided by Zillow Group.
